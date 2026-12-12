@@ -67,3 +67,25 @@ describe('enum and type validation', () => {
         ).toThrow(expect.objectContaining({ option: 'onPrice', code: 'INVALID_VALUE' }));
     });
 });
+
+describe('limits', () => {
+    test('caps length at ten million', () => {
+        expect(withOptions({ length: 10_000_000 + 1 })).toThrow(
+            'length must be a positive integer no greater than 10,000,000'
+        );
+    });
+
+    test.each([-10, Number.NaN, 2 ** 31])('rejects interval = %s', (interval) => {
+        expect(() => getContStockPrices({ startPrice: 100, interval })).toThrow(
+            expect.objectContaining({ option: 'interval' })
+        );
+    });
+
+    test('keeps interval: 0 as "use the default interval"', () => {
+        expect(() => getContStockPrices({ startPrice: 100, interval: 0 })).not.toThrow();
+    });
+
+    test('accepts a jump intensity above one jump per step', () => {
+        expect(withOptions({ jumpIntensity: 500 })).not.toThrow();
+    });
+});

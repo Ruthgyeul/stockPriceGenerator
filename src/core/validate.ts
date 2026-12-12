@@ -1,6 +1,7 @@
 import type { StockPriceOptions } from '../types';
 import { isAlgorithm, ALGORITHMS } from '../models/registry';
 import { StockPriceOptionsError } from './errors';
+import { MAX_LENGTH, MAX_TIMER_DELAY } from './constants';
 
 // Option errors fail fast and synchronously, before any price is generated.
 
@@ -86,7 +87,12 @@ export function validateOptions(options: StockPriceOptions): void {
         fail('INVALID_NUMBER', 'startPrice', 'startPrice must be a non-negative number');
     }
     checkNumber(options, 'startPrice', { min: 0, expected: 'a non-negative number' });
-    checkNumber(options, 'length', { min: 1, integer: true, expected: 'a positive integer' });
+    checkNumber(options, 'length', {
+        min: 1,
+        max: MAX_LENGTH,
+        integer: true,
+        expected: `a positive integer no greater than ${MAX_LENGTH.toLocaleString('en-US')}`
+    });
     checkNumber(options, 'volatility', { expected: 'a finite number' });
     checkNumber(options, 'drift', { expected: 'a finite number' });
     checkNumber(options, 'seed', {
@@ -105,9 +111,17 @@ export function validateOptions(options: StockPriceOptions): void {
         expected: 'a positive number'
     });
     checkNumber(options, 'reversionSpeed', { min: 0, expected: 'a non-negative number' });
+    // Values above one jump per step are accepted and simply jump on every step.
     checkNumber(options, 'jumpIntensity', { min: 0, expected: 'a non-negative number' });
     checkNumber(options, 'jumpMean', { expected: 'a finite number' });
     checkNumber(options, 'jumpVolatility', { min: 0, expected: 'a non-negative number' });
+
+    // 0 keeps its historical meaning of "use the default interval".
+    checkNumber(options, 'interval', {
+        min: 0,
+        max: MAX_TIMER_DELAY,
+        expected: `a non-negative number of milliseconds no greater than ${MAX_TIMER_DELAY}`
+    });
 
     checkOneOf('algorithm', options.algorithm, ALGORITHMS, isAlgorithm);
     checkOneOf('dataType', options.dataType, DATA_TYPES, (value) =>

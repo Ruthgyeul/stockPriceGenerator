@@ -15,3 +15,9 @@ export const BOUNDS_PULLBACK_FRACTION = 0.1;
 
 /** Decimal places kept for `dataType: 'float'`. */
 export const FLOAT_DECIMALS = 2;
+
+/** Largest `length` accepted, to keep a single call from exhausting memory. */
+export const MAX_LENGTH = 10_000_000;
+
+/** Largest delay setTimeout supports (2^31 - 1 ms); longer delays fire immediately. */
+export const MAX_TIMER_DELAY = 2 ** 31 - 1;

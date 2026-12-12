@@ -44,7 +44,7 @@ export function resolveOptions(options: StockPriceOptions): ResolvedOptions {
         jumpIntensity: options.jumpIntensity ?? DEFAULTS.jumpIntensity,
         jumpMean: options.jumpMean ?? DEFAULTS.jumpMean,
         jumpVolatility: options.jumpVolatility ?? DEFAULTS.jumpVolatility,
-        // An interval of 0 has always fallen back to the default.
+        // An interval of 0 falls back to the default, as it always has.
         interval: options.interval || DEFAULTS.interval
     };
 }
