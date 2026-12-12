@@ -6,6 +6,7 @@ import { killStock } from './utils/killStock';
 import { auxiliaryRandom } from './utils/seed';
 import { applyStep } from './utils/applyStep';
 import { validateOptions } from './utils/validateOptions';
+import { outputType } from './utils/outputType';
 
 interface NextPriceParams {
     currentPrice: number;
@@ -77,6 +78,33 @@ function computeNextPrice(params: NextPriceParams): number {
     return nextPrice;
 }
 
+interface StartPriceParams {
+    startPrice: number;
+    seed?: number;
+    min: number;
+    max: number;
+    delisting: boolean;
+    dataType: DataType;
+    step?: number;
+}
+
+// The first value of a series goes through the same constraints and formatting as
+// every generated tick, so it never shows more precision than the rest of the data.
+function computeStartPrice(params: StartPriceParams): number {
+    const { startPrice, seed, min, max, delisting, dataType, step } = params;
+    const bounded = !delisting && !(min === 0 && max === 0);
+
+    const constrained = delisting
+        ? killStock(startPrice)
+        : minMaxCheck(min, max, startPrice, auxiliaryRandom(seed));
+    const formatted = outputType(constrained, dataType);
+
+    if (step && step > 0) {
+        return applyStep(formatted, step, bounded ? { min, max } : undefined);
+    }
+    return formatted;
+}
+
 class StockPriceGeneratorImpl implements StockPriceGenerator {
     private currentPrice: number; // Current stock price
     private previousPrice: number | null; // Price before the current one
@@ -96,10 +124,24 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
             ...options
         };
 
-        const { min = 0, max = 0, delisting = false, seed } = this.options;
-        this.currentPrice = delisting
-            ? killStock(this.options.startPrice)
-            : minMaxCheck(min, max, this.options.startPrice, auxiliaryRandom(seed));
+        const {
+            startPrice,
+            seed,
+            min = 0,
+            max = 0,
+            delisting = false,
+            dataType = 'float',
+            step
+        } = this.options;
+        this.currentPrice = computeStartPrice({
+            startPrice,
+            seed,
+            min,
+            max,
+            delisting,
+            dataType,
+            step
+        });
         this.previousPrice = null;
         this.interval = this.options.interval || 60000;
         this.timer = null;
@@ -225,9 +267,15 @@ export function getStockPrices(options: StockPriceOptions): StockPriceResult {
         jumpVolatility
     } = options;
 
-    let currentPrice = delisting
-        ? killStock(startPrice)
-        : minMaxCheck(min, max, startPrice, auxiliaryRandom(seed));
+    let currentPrice = computeStartPrice({
+        startPrice,
+        seed,
+        min,
+        max,
+        delisting,
+        dataType,
+        step
+    });
     const data: number[] = [currentPrice];
 
     for (let i = 1; i < length; i++) {
