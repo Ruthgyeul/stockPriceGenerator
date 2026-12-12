@@ -116,4 +116,19 @@ describe('continuous generator lifecycle', () => {
         expect(reported.message).toBe('plain string');
         expect(reported.cause).toBe('plain string');
     });
+
+    test('logs tick errors to the console when no onError is set', () => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const generator = getContStockPrices({ ...baseOptions, volatility: -1 });
+
+        generator.start();
+        vi.advanceTimersByTime(40);
+        generator.stop();
+
+        expect(consoleError).toHaveBeenCalledTimes(2);
+        expect(consoleError).toHaveBeenCalledWith(
+            'stockprice-generator: error while generating a price',
+            expect.objectContaining({ message: 'Volatility must be a non-negative number' })
+        );
+    });
 });
