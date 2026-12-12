@@ -2,6 +2,8 @@ import type { StockPriceOptions } from '../types';
 import { isAlgorithm, ALGORITHMS } from '../models/registry';
 import { StockPriceOptionsError } from './errors';
 import { MAX_DECIMALS, MAX_LENGTH, MAX_TIMER_DELAY } from './constants';
+import { isTimeframe, TIMEFRAME_NAMES } from '../calendar/timeframe';
+import { isDateInput, toEpochMs } from '../calendar/dateInput';
 
 // Option errors fail fast and synchronously, before any price is generated.
 
@@ -75,6 +77,17 @@ function checkTypes(options: StockPriceOptions): void {
     }
 }
 
+function checkDate(name: 'startDate', value: unknown): void {
+    if (value === undefined) return;
+    if (!isDateInput(value) || Number.isNaN(toEpochMs(value))) {
+        fail(
+            'INVALID_VALUE',
+            name,
+            `${name} must be a valid Date, epoch milliseconds, or date string`
+        );
+    }
+}
+
 /**
  * Validates options before they are resolved.
  *
@@ -136,6 +149,8 @@ export function validateOptions(options: StockPriceOptions): void {
     });
 
     checkOneOf('algorithm', options.algorithm, ALGORITHMS, isAlgorithm);
+    checkOneOf('timeframe', options.timeframe, TIMEFRAME_NAMES, isTimeframe);
+    checkDate('startDate', options.startDate);
     checkOneOf('dataType', options.dataType, DATA_TYPES, (value) =>
         DATA_TYPES.some((type) => type === value)
     );

@@ -1,6 +1,10 @@
 import type { Algorithm } from '../models/registry';
+import type { Timeframe } from '../calendar/timeframe';
 
-export type { Algorithm };
+export type { Algorithm, Timeframe };
+
+/** A point in time: a Date, epoch milliseconds, or a string `Date` can parse. */
+export type DateInput = Date | number | string;
 
 /**
  * Numeric format of generated prices: `'float'` rounds to two decimals and `'int'`
@@ -37,9 +41,20 @@ export interface StockPriceOptions {
      * Number of generated steps per year. Drift and volatility are annualized, so this
      * sets how far the model moves per step: 365 for daily steps, 252 for trading days,
      * 8760 for hourly steps.
-     * @defaultValue 365
+     * @defaultValue derived from `timeframe`; 365 without one
      */
     stepsPerYear?: number;
+    /**
+     * Time of the start price. When set, `getStockPrices` also returns a timestamp for
+     * every price, spaced by `timeframe`.
+     */
+    startDate?: DateInput;
+    /**
+     * Time between prices. When `stepsPerYear` is not set, it is derived from the
+     * timeframe (for example 8760 for `'1h'`), so volatility stays annualized.
+     * @defaultValue '1d'
+     */
+    timeframe?: Timeframe;
     /**
      * Annualized volatility. Must be non-negative.
      * @defaultValue 0.1

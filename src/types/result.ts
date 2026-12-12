@@ -6,4 +6,8 @@ export interface StockPriceResult {
     price: number;
     /** The price before the last one, or `undefined` when only one price was generated. */
     previousPrice?: number;
+    /**
+     * Epoch milliseconds of each price in `data`, present when `startDate` is set.
+     */
+    timestamps?: number[];
 }

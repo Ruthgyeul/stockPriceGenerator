@@ -2,6 +2,10 @@ import type { StockPriceOptions, DataType } from '../types';
 import type { Algorithm } from '../models/registry';
 import { DEFAULTS } from './defaults';
 import { decimalsForDataType } from '../format/decimals';
+import { toEpochMs } from '../calendar/dateInput';
+import { DEFAULT_TIMEFRAME } from '../calendar/timeframe';
+import type { Timeframe } from '../calendar/timeframe';
+import { deriveStepsPerYear } from '../calendar/stepsPerYear';
 
 /**
  * Options with every default applied. The engine only ever reads resolved options,
@@ -11,6 +15,9 @@ export interface ResolvedOptions {
     startPrice: number;
     length: number;
     stepsPerYear: number;
+    timeframe: Timeframe;
+    /** Epoch milliseconds of the start price, or undefined when no timestamps are wanted. */
+    startTime: number | undefined;
     volatility: number;
     drift: number;
     algorithm: Algorithm;
@@ -32,10 +39,13 @@ export interface ResolvedOptions {
 }
 
 export function resolveOptions(options: StockPriceOptions): ResolvedOptions {
+    const timeframe = options.timeframe ?? DEFAULT_TIMEFRAME;
     return {
         startPrice: options.startPrice,
         length: options.length ?? DEFAULTS.length,
-        stepsPerYear: options.stepsPerYear ?? DEFAULTS.stepsPerYear,
+        stepsPerYear: options.stepsPerYear ?? deriveStepsPerYear({ timeframe }),
+        timeframe,
+        startTime: options.startDate === undefined ? undefined : toEpochMs(options.startDate),
         volatility: options.volatility ?? DEFAULTS.volatility,
         drift: options.drift ?? DEFAULTS.drift,
         algorithm: options.algorithm ?? DEFAULTS.algorithm,
