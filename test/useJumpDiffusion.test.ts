@@ -49,7 +49,7 @@ describe('JumpDiffusion Algorithm - Stock Price Generator', () => {
         });
 
         const maxStep = (data: number[]) =>
-            Math.max(...data.slice(1).map((p, i) => Math.abs(Math.log(p / data[i]))));
+            Math.max(...data.slice(1).map((p, i) => Math.abs(Math.log(p / data[i]!))));
 
         expect(maxStep(jumpy.data)).toBeGreaterThan(maxStep(calm.data));
     });

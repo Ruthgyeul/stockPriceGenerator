@@ -52,8 +52,8 @@ describe('previous price tracking', () => {
         setTimeout(() => {
             generator.stop();
             expect(calls.length).toBeGreaterThanOrEqual(2);
-            expect(calls[0][1]).toBe(startPrice);
-            expect(calls[1][1]).toBe(calls[0][0]);
+            expect(calls[0]![1]).toBe(startPrice);
+            expect(calls[1]![1]).toBe(calls[0]![0]);
             done();
         }, 60);
     });

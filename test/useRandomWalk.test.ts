@@ -65,7 +65,7 @@ describe('Random Walk Algorithm - Stock Price Generator', () => {
 
         const averageReturn = result.data.reduce((acc, val, i, arr) => {
             if (i === 0) return 0;
-            return acc + Math.log(val / arr[i - 1]);
+            return acc + Math.log(val / arr[i - 1]!);
         }, 0) / (result.data.length - 1);
 
         expect(averageReturn).toBeGreaterThan(0);
@@ -199,7 +199,7 @@ describe('Random Walk Algorithm - Stock Price Generator', () => {
         const result = getStockPrices({ ...defaultOptions, drift: 0.2, seed: 789 });
         const avgReturn = result.data.reduce((acc, val, i, arr) => {
             if (i === 0) return 0;
-            return acc + Math.log(val / arr[i - 1]);
+            return acc + Math.log(val / arr[i - 1]!);
         }, 0) / (result.data.length - 1);
         expect(avgReturn).toBeGreaterThan(0);
     });

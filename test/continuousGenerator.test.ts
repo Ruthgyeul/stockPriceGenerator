@@ -111,7 +111,7 @@ describe('Continuous generator - determinism and validation', () => {
             expect(tickTimestamps.length).toBeGreaterThanOrEqual(2);
 
             for (let i = 1; i < tickTimestamps.length; i++) {
-                const gap = tickTimestamps[i] - tickTimestamps[i - 1];
+                const gap = tickTimestamps[i]! - tickTimestamps[i - 1]!;
                 // Each tick should wait for the previous onPrice to finish before the next
                 // interval starts counting down, so consecutive ticks can't land closer
                 // together than onPrice's own blocking time.
