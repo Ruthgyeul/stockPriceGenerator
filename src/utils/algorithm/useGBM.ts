@@ -8,7 +8,7 @@ export function GBM({
     currentPrice,
     volatility,
     drift,
-    seed = Date.now() + new Date().getMilliseconds(),
+    seed,
     min = 0,
     max = 0,
     delisting = false,
@@ -17,7 +17,7 @@ export function GBM({
     const dt = 1 / 365;
 
     const u1 = seededRandom(seed);
-    const u2 = seededRandom(seed + 1); // ensure different seed
+    const u2 = seededRandom(seed !== undefined ? seed + 1 : undefined); // ensure different seed
     const z = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2); // standard normal
 
     const change = Math.exp(

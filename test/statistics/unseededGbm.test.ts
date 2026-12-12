@@ -42,7 +42,7 @@ function unseededGbmReturns(): number[] {
 }
 
 describe('GBM without a seed', () => {
-    test.fails('produces uncorrelated consecutive log returns', () => {
+    test('produces uncorrelated consecutive log returns', () => {
         const returns = unseededGbmReturns();
         expect(Math.abs(lag1Autocorrelation(returns))).toBeLessThan(MAX_LAG1_AUTOCORRELATION);
     });
