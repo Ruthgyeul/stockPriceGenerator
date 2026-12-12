@@ -8,7 +8,8 @@ const define = { __PACKAGE_VERSION__: JSON.stringify(version) };
 const libraryEntries = {
     index: 'src/index.ts',
     adapters: 'src/adapters/index.ts',
-    server: 'src/server/index.ts'
+    server: 'src/server/index.ts',
+    react: 'src/react/index.ts'
 };
 
 // The output folder is emptied by the "build" script, not here: the two builds run in
