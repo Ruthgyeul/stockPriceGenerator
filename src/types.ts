@@ -1,5 +1,7 @@
 import type { Algorithm } from './utils/algorithm/algorithms';
 
+export type { Algorithm };
+
 export type DataType = 'float' | 'int';
 
 export interface StockPriceOptions {
