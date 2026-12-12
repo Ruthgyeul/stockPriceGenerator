@@ -119,7 +119,12 @@ describe('continuous generator lifecycle', () => {
 
     test('logs tick errors to the console when no onError is set', () => {
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-        const generator = getContStockPrices({ ...baseOptions, volatility: -1 });
+        const generator = getContStockPrices({
+            ...baseOptions,
+            onPrice: () => {
+                throw new Error('onPrice failed');
+            }
+        });
 
         generator.start();
         vi.advanceTimersByTime(40);
@@ -128,7 +133,7 @@ describe('continuous generator lifecycle', () => {
         expect(consoleError).toHaveBeenCalledTimes(2);
         expect(consoleError).toHaveBeenCalledWith(
             'stockprice-generator: error while generating a price',
-            expect.objectContaining({ message: 'Volatility must be a non-negative number' })
+            expect.objectContaining({ message: 'onPrice failed' })
         );
     });
 

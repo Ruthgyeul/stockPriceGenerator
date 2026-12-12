@@ -4,7 +4,15 @@ import type { Algorithm, StockPriceOptions } from '../src';
 
 describe('package entry', () => {
     test('exposes the public functions', () => {
-        expect(Object.keys(pkg).sort()).toEqual(['getContStockPrices', 'getStockPrices']);
+        expect(Object.keys(pkg).sort()).toEqual([
+            'StockPriceOptionsError',
+            'createPriceStream',
+            'getCandles',
+            'getContStockPrices',
+            'getStockPrices',
+            'iteratePrices',
+            'streamPrices'
+        ]);
     });
 
     test('exports the Algorithm type for typing options', () => {

@@ -19,8 +19,8 @@ const generator = getContStockPrices({
             generator.pause();
             console.log('paused');
             setTimeout(() => {
-                console.log('continued');
-                generator.continue();
+                console.log('resumed');
+                generator.resume();
             }, 500);
         }
         if (ticks === TOTAL_TICKS) {

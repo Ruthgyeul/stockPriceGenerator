@@ -9,6 +9,7 @@ Thanks for considering a contribution! This document covers the conventions this
 - [Development setup](#development-setup)
 - [Project structure](#project-structure)
 - [Adding a model](#adding-a-model)
+- [Adding a constraint or formatter](#adding-a-constraint-or-formatter)
 - [Testing](#testing)
 - [Release flow](#release-flow)
 
@@ -73,43 +74,64 @@ npm run build
 
 ```
 src/
-  index.ts                  public API: getStockPrices, getContStockPrices, and the generator
-  types.ts                  public types
-  utils/
-    algorithm/
-      algorithms.ts         model registry (name -> step function)
-      algorithmParams.ts    parameters every model receives
-      useRandomWalk.ts      one file per model
-      useGBM.ts
-      useOU.ts
-      useJumpDiffusion.ts
-    seed.ts                 seeded random numbers
-    minMaxCheck.ts          min/max bounds
-    killStock.ts            delisting threshold
-    outputType.ts           float/int rounding
-    applyStep.ts            step-size rounding
-    validateOptions.ts      option validation
-test/                       unit tests, mirroring src/
-  statistics/               statistical checks for model output
-examples/                   runnable scripts that import the built package
+  index.ts              public entry point: re-exports the API and types, no logic
+  types/                public types: options, results, candles, ticks, generator
+  core/
+    constants.ts        fixed values (days per year, pull-back fraction, limits)
+    defaults.ts         the single source of option defaults
+    options.ts          resolveOptions: applies scenarios and defaults once
+    validate.ts         option validation and StockPriceOptionsError checks
+    errors.ts           StockPriceOptionsError and its codes
+    engine.ts           each price and timestamp: model step, limits, constraints, formatters
+    ticks.ts            the tick source shared by the generator, iterators, and streams
+    series.ts           getStockPrices
+    generator.ts        getContStockPrices and the timer-driven generator
+  random/
+    seed.ts             SplitMix64 hash of a seed
+    rng.ts              RandomSource, per-tick and auxiliary sources
+    gaussian.ts         standard normal draws
+  models/
+    types.ts            PriceModel, ModelParams, StepContext
+    registry.ts         every built-in model; the Algorithm type comes from here
+    randomWalk.ts gbm.ts ou.ts jumpDiffusion.ts
+  constraints/          rules applied after each step (price limits, bounds, delisting)
+  format/               output formatting (decimals, step and tick grids) and its pipeline
+    presets/            exchange tick-size tables, one file per exchange
+  calendar/             timeframes, time zones, holidays, sessions, and the engine clock
+  candles/              getCandles and volume
+  streams/              iteratePrices, streamPrices, and createPriceStream
+  scenarios/            scenario presets and the endPrice bridge
+test/                   unit tests, mirroring src/
+  snapshots/            golden seeded outputs; must not change within a major version
+  statistics/           statistical checks for model output
+examples/               runnable scripts that import the built package
 ```
 
 Only `src/index.ts` defines the public API. Anything not exported from it is internal and can change without a major release.
 
+The engine runs every price through the same stages: the model's `step` function moves the price, the daily price limit clamps it, the constraints enforce rules such as bounds and delisting, and the formatters round the result. Models never apply constraints or formatting themselves. The engine's clock decides each price's timestamp and trading day, and every API (series, candles, the generator, iterators, and streams) drives the same engine, so they agree for a seed.
+
 ## Adding a model
 
-1. Add `src/utils/algorithm/use<Model>.ts` exporting a function that takes `AlgorithmParams` and returns the next price. Draw randomness only through `seededRandom` so seeded output stays reproducible, and finish with the same delisting, bounds, and `outputType` steps as the existing models.
-2. Add any new parameters to `AlgorithmParams`, `StockPriceOptions`, and `computeNextPrice` in `src/index.ts`.
-3. Register the model in `src/utils/algorithm/algorithms.ts`. The `Algorithm` type picks it up automatically.
-4. Add `test/use<Model>.test.ts`, and a statistical check under `test/statistics/` when the model has a property that can be measured (volatility, mean reversion, jump frequency).
+1. Add `src/models/<model>.ts` with a pure `ModelStep` function `(price, params, { dt, random }) => nextPrice` and export a `PriceModel` with its `name`, the model-specific `parameters` it reads, and the `step`. Draw randomness only from `random` (use `standardNormal(random)` for normal draws) so seeded output stays reproducible.
+2. Add any new parameters to `ModelParams`, `StockPriceOptions`, `ResolvedOptions`, and `DEFAULTS`.
+3. Register the model in `src/models/registry.ts`. The `Algorithm` type and name checks pick it up automatically.
+4. Add `test/models/<model>.test.ts`, golden snapshots in `test/snapshots/`, and a statistical check under `test/statistics/` when the model has a measurable property (volatility, mean reversion, jump frequency).
 5. Document the model and its parameters in the README.
+
+## Adding a constraint or formatter
+
+Constraints (`src/constraints`) and formatters (`src/format`) are small functions built from the resolved options by `buildConstraints` and `buildFormatters`. Add the rule in its own file, add it to the builder in the position where it applies, and cover it with unit tests and a golden snapshot. Formatters receive the bounds in effect for each price, so grid rounding never leaves them.
+
+To add an exchange tick-size preset, add a `TickSizeTable` under `src/format/presets/`, register it in `TICK_SIZE_PRESETS`, and cite the exchange rule it follows in a comment.
 
 ## Testing
 
-- Tests use [Vitest](https://vitest.dev/). Put tests in `test/` with a `.test.ts` suffix.
+- Tests use [Vitest](https://vitest.dev/). Put tests in `test/`, mirroring the `src/` path, with a `.test.ts` suffix.
 - Use a `seed` whenever a test depends on generated values, so it is deterministic.
 - Drive the continuous generator with fake timers (`vi.useFakeTimers()` and `vi.advanceTimersByTime()`) instead of real delays.
 - Statistical tests run on large seeded samples and compare against theoretical values with a stated tolerance; explain the tolerance in a comment.
+- Golden snapshots in `test/snapshots/` pin seeded output. A refactor must leave them unchanged; update them (`npx vitest run -u`) only for an intended output change, which is a breaking change.
 - Coverage thresholds are enforced in CI (`vitest.config.mts`). Add tests with new code rather than lowering them.
 
 ## Release flow
@@ -120,4 +142,4 @@ Releases are automated with [release-please](.github/workflows/release-please.ya
 2. A maintainer merges the release pull request when it is ready to ship.
 3. release-please tags the release and creates the GitHub release, and the same workflow then runs the tests and publishes the package to npm with provenance.
 
-If the automated publish fails, run the [manual publish workflow](.github/workflows/publish.yaml) from the release tag (choose the tag under "Use workflow from").
+The package is published with [npm trusted publishing](https://docs.npmjs.com/trusted-publishers): the npm package trusts `release-please.yaml` in this repository, so no long-lived npm token is needed. If a publish fails, run the release-please workflow manually ("Run workflow") with the release tag, such as `v1.0.1`, to publish that release again.

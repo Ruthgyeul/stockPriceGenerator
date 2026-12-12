@@ -44,23 +44,14 @@ describe('Continuous generator - determinism and validation', () => {
 
     test('getStockPrices throws synchronously for negative volatility', () => {
         expect(() => getStockPrices({ startPrice: 10000, length: 5, volatility: -1 })).toThrow(
-            'Volatility must be a non-negative number'
+            'volatility must be a non-negative number'
         );
     });
 
-    test('getContStockPrices reports the error via onError instead of throwing', () => {
-        const onError = vi.fn();
-        const generator = getContStockPrices({
-            ...baseOptions,
-            volatility: -1,
-            onError
-        });
-
-        generator.start();
-        vi.advanceTimersByTime(100);
-        generator.stop();
-
-        expect(onError).toHaveBeenCalledWith(expect.any(Error));
+    test('getContStockPrices throws for negative volatility when the generator is created', () => {
+        expect(() => getContStockPrices({ ...baseOptions, volatility: -1 })).toThrow(
+            expect.objectContaining({ option: 'volatility', code: 'OUT_OF_RANGE' })
+        );
     });
 
     test('pause() stops ticking and continue() resumes it', () => {
