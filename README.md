@@ -527,7 +527,7 @@ The [demo page](https://ruthgyeul.github.io/stockPriceGenerator/) generates cand
 
 ## Recipes
 
-Runnable scripts live in [`examples/`](./examples): [`series.mjs`](./examples/series.mjs), [`commonjs.cjs`](./examples/commonjs.cjs), [`continuous.mjs`](./examples/continuous.mjs), [`constraints.mjs`](./examples/constraints.mjs), [`models.mjs`](./examples/models.mjs), [`candles.mjs`](./examples/candles.mjs), [`calendar.mjs`](./examples/calendar.mjs), and [`streams.mjs`](./examples/streams.mjs). Build the package with `npm run build`, then run one with `node examples/<name>`.
+Runnable scripts live in [`examples/`](./examples): [`series.mjs`](./examples/series.mjs), [`commonjs.cjs`](./examples/commonjs.cjs), [`continuous.mjs`](./examples/continuous.mjs), [`constraints.mjs`](./examples/constraints.mjs), [`models.mjs`](./examples/models.mjs), [`candles.mjs`](./examples/candles.mjs), [`calendar.mjs`](./examples/calendar.mjs), [`streams.mjs`](./examples/streams.mjs), [`analysis.mjs`](./examples/analysis.mjs), and [`server.mjs`](./examples/server.mjs). Build the package with `npm run build`, then run one with `node examples/<name>`.
 
 ### Korean stock on a trading calendar
 
