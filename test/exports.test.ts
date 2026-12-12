@@ -8,7 +8,9 @@ describe('package entry', () => {
             'StockPriceOptionsError',
             'getCandles',
             'getContStockPrices',
-            'getStockPrices'
+            'getStockPrices',
+            'iteratePrices',
+            'streamPrices'
         ]);
     });
 
