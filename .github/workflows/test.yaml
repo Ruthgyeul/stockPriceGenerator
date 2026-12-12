@@ -59,3 +59,6 @@ jobs:
           chmod +x dist/cli.js
           ./dist/cli.js --version
           ./dist/cli.js generate --start-price 100 --length 3 --seed 1 --format csv
+
+      - name: Build the demo page
+        run: npm run demo:build
