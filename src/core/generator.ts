@@ -1,8 +1,8 @@
 import type { StockPriceOptions, StockPriceGenerator } from '../types';
 import { resolveOptions } from './options';
 import { validateOptions } from './validate';
-import { createPriceEngine } from './engine';
-import type { PriceEngine } from './engine';
+import { createTickSource } from './ticks';
+import type { TickSource } from './ticks';
 
 class StockPriceGeneratorImpl implements StockPriceGenerator {
     private currentPrice: number; // Current stock price
@@ -10,8 +10,7 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
     private readonly interval: number; // Interval in milliseconds
     private timer: ReturnType<typeof setTimeout> | null; // Timer ID
     private readonly options: StockPriceOptions; // Options as given (callbacks are read from here)
-    private readonly engine: PriceEngine; // Computes the start price and each next price
-    private tick: number; // Number of prices generated so far, used to advance the seed
+    private readonly source: TickSource; // Produces each next price and its change
     private paused = false; // Started and then paused; stop() must still end the run
     private nextTickAt = 0; // Wall-clock time (ms) the next tick is scheduled for
     private runId = 0; // Bumped by pause() and stop() so an in-flight tick knows not to reschedule
@@ -21,19 +20,11 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
 
         const resolved = resolveOptions(options);
         this.options = options;
-        this.engine = createPriceEngine(resolved);
-        this.currentPrice = this.engine.first().price;
+        this.source = createTickSource(resolved, Date.now);
+        this.currentPrice = this.source.first().price;
         this.previousPrice = null;
         this.interval = resolved.interval;
         this.timer = null;
-        this.tick = 0;
-    }
-
-    private generateNextPrice(): number {
-        // Advance the seed every tick; otherwise a fixed seed would make every
-        // continuous tick resolve to the exact same "random" draw forever.
-        this.tick += 1;
-        return this.engine.next(this.currentPrice, this.tick).price;
     }
 
     // Ticks are chained with setTimeout instead of setInterval so a slow onPrice never
@@ -46,10 +37,13 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
         const runId = ++this.runId;
         const tick = (): void => {
             try {
-                const nextPrice = this.generateNextPrice();
+                // The source advances the seed every tick, so a fixed seed still
+                // produces a moving series.
+                const priceTick = this.source.next();
                 this.previousPrice = this.currentPrice;
-                this.currentPrice = nextPrice;
+                this.currentPrice = priceTick.price;
                 this.options.onPrice?.(this.currentPrice, this.previousPrice);
+                this.options.onTick?.(priceTick);
             } catch (error) {
                 this.reportError(error);
             }
@@ -151,7 +145,7 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
  *
  * @param options - Generator options; only `startPrice` is required.
  * @returns A generator with start, pause, continue, and stop controls.
- * @throws Error when `startPrice`, `length`, or `min`/`max` is invalid.
+ * @throws StockPriceOptionsError when an option is invalid.
  *
  * @example
  * ```ts

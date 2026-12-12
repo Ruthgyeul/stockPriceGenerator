@@ -19,7 +19,7 @@ export interface Candle {
 /** Options of {@link getCandles}: series options without the continuous-only ones. */
 export interface CandleOptions extends Omit<
     StockPriceOptions,
-    'interval' | 'onStart' | 'onPrice' | 'onStop' | 'onComplete' | 'onError'
+    'interval' | 'onStart' | 'onPrice' | 'onTick' | 'onStop' | 'onComplete' | 'onError'
 > {
     /** Number of candles. @defaultValue 100 */
     length?: number;

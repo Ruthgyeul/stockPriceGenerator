@@ -32,7 +32,7 @@ export interface NumberRule {
 
 const DATA_TYPES = ['float', 'int'] as const;
 const BOOLEANS = ['delisting', 'skipWeekends'] as const;
-const CALLBACKS = ['onStart', 'onPrice', 'onStop', 'onComplete', 'onError'] as const;
+const CALLBACKS = ['onStart', 'onPrice', 'onTick', 'onStop', 'onComplete', 'onError'] as const;
 
 function fail(code: StockPriceOptionsError['code'], option: string, message: string): never {
     throw new StockPriceOptionsError(code, option, message);

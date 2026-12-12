@@ -1,6 +1,7 @@
 import type { Algorithm } from '../models/registry';
 import type { Timeframe } from '../calendar/timeframe';
 import type { TickSizeFunction, TickSizePreset } from '../format/tickSize';
+import type { PriceTick } from './tick';
 
 export type { Algorithm, TickSizeFunction, TickSizePreset, Timeframe };
 
@@ -192,6 +193,11 @@ export interface StockPriceOptions {
      * `previousPrice` is the start price.
      */
     onPrice?: (price: number, previousPrice: number | null) => void;
+    /**
+     * Continuous generator only: called after `onPrice` with the full tick, including
+     * the change, change percent, and timestamp.
+     */
+    onTick?: (tick: PriceTick) => void;
     /** Continuous generator only: called when a running or paused generator stops. */
     onStop?: () => void;
     /** Continuous generator only: called after `onStop`. */
