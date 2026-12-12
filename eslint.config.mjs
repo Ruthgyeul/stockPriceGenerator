@@ -36,16 +36,16 @@ export default defineConfig(
         }
     },
 
-    // CommonJS tool configuration files.
+    // CommonJS tool configuration files and examples.
     {
-        files: ['**/*.js'],
+        files: ['**/*.js', '**/*.cjs'],
         languageOptions: {
             sourceType: 'commonjs',
             globals: globals.node
         }
     },
 
-    // ES module tool configuration files.
+    // ES module tool configuration files and examples.
     {
         files: ['**/*.mjs'],
         languageOptions: {

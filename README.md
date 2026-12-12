@@ -202,6 +202,8 @@ import type { StockPriceOptions, StockPriceResult } from 'stockprice-generator';
 
 ## Recipes
 
+Runnable scripts live in [`examples/`](./examples): [`series.mjs`](./examples/series.mjs), [`commonjs.cjs`](./examples/commonjs.cjs), [`continuous.mjs`](./examples/continuous.mjs), [`constraints.mjs`](./examples/constraints.mjs), and [`models.mjs`](./examples/models.mjs). Build the package with `npm run build`, then run one with `node examples/<name>`.
+
 ### Bounded price walk
 
 ```javascript
