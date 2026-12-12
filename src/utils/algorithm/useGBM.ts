@@ -1,5 +1,5 @@
 import type { AlgorithmParams } from './algorithmParams';
-import { seededRandom } from '../seed';
+import { auxiliaryRandom, seededRandom } from '../seed';
 import { minMaxCheck } from '../minMaxCheck';
 import { killStock } from '../killStock';
 import { outputType } from '../outputType';
@@ -32,7 +32,7 @@ export function GBM({
         nextPrice = killStock(nextPrice);
     } else {
         // Check min and max limits
-        nextPrice = minMaxCheck(min, max, nextPrice);
+        nextPrice = minMaxCheck(min, max, nextPrice, auxiliaryRandom(seed));
     }
 
     // Output with specified data type

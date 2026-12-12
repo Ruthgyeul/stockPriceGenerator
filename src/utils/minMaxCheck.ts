@@ -1,7 +1,13 @@
 // A price that lands outside [min, max] is pulled back by a random fraction of the
 // range (instead of being snapped straight to the boundary) so a bounded walk doesn't
 // flatline on min/max every time it overshoots, then hard-clamped as a final guarantee.
-export function minMaxCheck(min: number, max: number, price: number): number {
+// The pullback fraction comes from `random` so seeded series stay reproducible.
+export function minMaxCheck(
+    min: number,
+    max: number,
+    price: number,
+    random: () => number = Math.random
+): number {
     if (min === 0 && max === 0) {
         return price;
     }
@@ -11,7 +17,7 @@ export function minMaxCheck(min: number, max: number, price: number): number {
     }
 
     const range = max - min;
-    const pullback = Math.random() * 0.1 * range;
+    const pullback = random() * 0.1 * range;
     const adjusted = price < min ? price + pullback : price - pullback;
 
     return Math.min(Math.max(adjusted, min), max);

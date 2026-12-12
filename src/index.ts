@@ -3,6 +3,7 @@ import { algorithms } from './utils/algorithm/algorithms';
 import type { Algorithm as AlgorithmType } from './utils/algorithm/algorithms';
 import { minMaxCheck } from './utils/minMaxCheck';
 import { killStock } from './utils/killStock';
+import { auxiliaryRandom } from './utils/seed';
 import { validateOptions } from './utils/validateOptions';
 
 interface NextPriceParams {
@@ -92,10 +93,10 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
             ...options
         };
 
-        const { min = 0, max = 0, delisting = false } = this.options;
+        const { min = 0, max = 0, delisting = false, seed } = this.options;
         this.currentPrice = delisting
             ? killStock(this.options.startPrice)
-            : minMaxCheck(min, max, this.options.startPrice);
+            : minMaxCheck(min, max, this.options.startPrice, auxiliaryRandom(seed));
         this.previousPrice = null;
         this.interval = this.options.interval || 60000;
         this.timer = null;
@@ -221,7 +222,9 @@ export function getStockPrices(options: StockPriceOptions): StockPriceResult {
         jumpVolatility
     } = options;
 
-    let currentPrice = delisting ? killStock(startPrice) : minMaxCheck(min, max, startPrice);
+    let currentPrice = delisting
+        ? killStock(startPrice)
+        : minMaxCheck(min, max, startPrice, auxiliaryRandom(seed));
     const data: number[] = [currentPrice];
 
     for (let i = 1; i < length; i++) {
