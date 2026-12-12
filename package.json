@@ -28,6 +28,7 @@
   },
   "scripts": {
     "build": "tsup",
+    "typecheck": "tsc --noEmit",
     "build:test": "npm run build && jest",
     "test": "jest",
     "test:w": "jest --watch",
