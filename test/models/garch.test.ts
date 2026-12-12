@@ -63,4 +63,13 @@ describe('GARCH model', () => {
         expect(call).toThrow(StockPriceOptionsError);
         expect(call).toThrow(expect.objectContaining({ option }) as Error);
     });
+
+    it('skips the stationarity check for models that ignore the coefficients', () => {
+        expect(() =>
+            getStockPrices({ startPrice: 100, length: 5, algorithm: 'GBM', garchAlpha: 0.5 })
+        ).not.toThrow();
+        expect(() =>
+            getStockPrices({ startPrice: 100, length: 5, scenario: 'bull', garchAlpha: 0.5 })
+        ).not.toThrow();
+    });
 });

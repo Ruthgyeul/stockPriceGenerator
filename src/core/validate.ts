@@ -298,10 +298,11 @@ export function validateOptions(options: StockPriceOptions): void {
     }
     checkEndPrice(options);
 
-    // A stationary GARCH variance needs alpha + beta < 1.
+    // A stationary GARCH variance needs alpha + beta < 1. Other models ignore both
+    // coefficients, and no scenario selects GARCH, so only an explicit choice counts.
     const garchAlpha = options.garchAlpha ?? DEFAULTS.garchAlpha;
     const garchBeta = options.garchBeta ?? DEFAULTS.garchBeta;
-    if (garchAlpha + garchBeta >= 1) {
+    if (options.algorithm === 'GARCH' && garchAlpha + garchBeta >= 1) {
         fail('CONFLICTING_OPTIONS', 'garchBeta', 'garchAlpha + garchBeta must be below 1');
     }
 
