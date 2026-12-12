@@ -75,13 +75,15 @@ npm run build
 ```
 src/
   index.ts              public entry point: re-exports the API and types, no logic
-  types/                public types: options, result, generator
+  types/                public types: options, results, candles, ticks, generator
   core/
-    constants.ts        fixed values (step length, pull-back fraction, decimals)
+    constants.ts        fixed values (days per year, pull-back fraction, limits)
     defaults.ts         the single source of option defaults
-    options.ts          resolveOptions: applies defaults once
-    validate.ts         option validation
-    engine.ts           start price and next price: model step, constraints, formatters
+    options.ts          resolveOptions: applies scenarios and defaults once
+    validate.ts         option validation and StockPriceOptionsError checks
+    errors.ts           StockPriceOptionsError and its codes
+    engine.ts           each price and timestamp: model step, limits, constraints, formatters
+    ticks.ts            the tick source shared by the generator, iterators, and streams
     series.ts           getStockPrices
     generator.ts        getContStockPrices and the timer-driven generator
   random/
@@ -92,8 +94,13 @@ src/
     types.ts            PriceModel, ModelParams, StepContext
     registry.ts         every built-in model; the Algorithm type comes from here
     randomWalk.ts gbm.ts ou.ts jumpDiffusion.ts
-  constraints/          rules applied after each step (bounds, delisting) and their pipeline
-  format/               output formatting (data type rounding, step grid) and its pipeline
+  constraints/          rules applied after each step (price limits, bounds, delisting)
+  format/               output formatting (decimals, step and tick grids) and its pipeline
+    presets/            exchange tick-size tables, one file per exchange
+  calendar/             timeframes, time zones, holidays, sessions, and the engine clock
+  candles/              getCandles and volume
+  streams/              iteratePrices, streamPrices, and createPriceStream
+  scenarios/            scenario presets and the endPrice bridge
 test/                   unit tests, mirroring src/
   snapshots/            golden seeded outputs; must not change within a major version
   statistics/           statistical checks for model output
@@ -102,7 +109,7 @@ examples/               runnable scripts that import the built package
 
 Only `src/index.ts` defines the public API. Anything not exported from it is internal and can change without a major release.
 
-The engine runs every price through the same stages: the model's `step` function moves the price, the constraints enforce rules such as bounds and delisting, and the formatters round the result. Models never apply constraints or formatting themselves.
+The engine runs every price through the same stages: the model's `step` function moves the price, the daily price limit clamps it, the constraints enforce rules such as bounds and delisting, and the formatters round the result. Models never apply constraints or formatting themselves. The engine's clock decides each price's timestamp and trading day, and every API (series, candles, the generator, iterators, and streams) drives the same engine, so they agree for a seed.
 
 ## Adding a model
 
@@ -114,7 +121,9 @@ The engine runs every price through the same stages: the model's `step` function
 
 ## Adding a constraint or formatter
 
-Constraints (`src/constraints`) and formatters (`src/format`) are small functions built from the resolved options by `buildConstraints` and `buildFormatters`. Add the rule in its own file, add it to the builder in the position where it applies, and cover it with unit tests and a golden snapshot.
+Constraints (`src/constraints`) and formatters (`src/format`) are small functions built from the resolved options by `buildConstraints` and `buildFormatters`. Add the rule in its own file, add it to the builder in the position where it applies, and cover it with unit tests and a golden snapshot. Formatters receive the bounds in effect for each price, so grid rounding never leaves them.
+
+To add an exchange tick-size preset, add a `TickSizeTable` under `src/format/presets/`, register it in `TICK_SIZE_PRESETS`, and cite the exchange rule it follows in a comment.
 
 ## Testing
 
