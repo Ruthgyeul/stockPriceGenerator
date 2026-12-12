@@ -1,9 +1,11 @@
-name: Publish to npm
+name: Publish to npm (manual)
 
+# Regular releases are published by the release-please workflow. This workflow
+# is a manual fallback, e.g. to retry a failed publish for an existing release.
 on:
-  release:
-    types: [published]
   workflow_dispatch:
+
+permissions: {}
 
 jobs:
   publish:
