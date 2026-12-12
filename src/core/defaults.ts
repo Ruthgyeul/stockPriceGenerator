@@ -1,5 +1,5 @@
 import type { Algorithm } from '../models/registry';
-import type { DataType } from '../types';
+import type { DataType } from '../types/options';
 import type { Innovations } from '../random/innovations';
 
 // The single source of default option values. Every API reads defaults from here so

@@ -1,4 +1,4 @@
-import type { TickSize } from '../types';
+import type { TickSize } from '../types/options';
 import type { PriceBounds } from '../constraints/pipeline';
 import { StockPriceOptionsError } from '../core/errors';
 import { applyStep } from './step';

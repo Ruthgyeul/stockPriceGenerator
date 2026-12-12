@@ -1,4 +1,5 @@
-import type { StockPriceOptions, StockPriceResult } from '../types';
+import type { StockPriceOptions } from '../types/options';
+import type { StockPriceResult } from '../types/result';
 import { resolveOptions } from './options';
 import { validateOptions } from './validate';
 import { createPriceEngine } from './engine';

@@ -1,4 +1,4 @@
-import type { DateInput } from '../types';
+import type { DateInput } from '../types/options';
 import { toEpochMs } from '../calendar/dateInput';
 
 /**

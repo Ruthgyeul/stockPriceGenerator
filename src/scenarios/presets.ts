@@ -1,4 +1,4 @@
-import type { StockPriceOptions } from '../types';
+import type { StockPriceOptions } from '../types/options';
 import type { Algorithm } from '../models/registry';
 
 /** Option values a scenario sets; anything passed explicitly overrides them. */

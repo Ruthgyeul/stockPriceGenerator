@@ -1,4 +1,4 @@
-import type { StockPriceOptions, DataType } from '../types';
+import type { StockPriceOptions, DataType } from '../types/options';
 import type { Algorithm } from '../models/registry';
 import type { CustomModel } from '../models/custom';
 import { DEFAULTS } from './defaults';

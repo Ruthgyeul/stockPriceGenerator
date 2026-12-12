@@ -1,4 +1,4 @@
-import type { StockPriceOptions } from '../types';
+import type { StockPriceOptions } from '../types/options';
 import { StockPriceOptionsError } from '../core/errors';
 import { isDateInput, toEpochMs } from '../calendar/dateInput';
 

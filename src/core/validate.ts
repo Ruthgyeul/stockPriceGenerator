@@ -1,4 +1,4 @@
-import type { StockPriceOptions } from '../types';
+import type { StockPriceOptions } from '../types/options';
 import { isAlgorithm, ALGORITHMS } from '../models/registry';
 import { StockPriceOptionsError } from './errors';
 import { MAX_DECIMALS, MAX_LENGTH, MAX_TIMER_DELAY } from './constants';

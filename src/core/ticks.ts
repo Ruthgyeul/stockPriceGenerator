@@ -1,4 +1,4 @@
-import type { PriceTick } from '../types';
+import type { PriceTick } from '../types/tick';
 import type { ResolvedOptions } from './options';
 import { createPriceEngine } from './engine';
 import type { PricePoint } from './engine';

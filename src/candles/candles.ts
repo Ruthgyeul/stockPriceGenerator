@@ -1,4 +1,4 @@
-import type { Candle, CandleOptions, CandleResult } from '../types';
+import type { Candle, CandleOptions, CandleResult } from '../types/candle';
 import { resolveOptions } from '../core/options';
 import { checkNumber, validateOptions } from '../core/validate';
 import { createPriceEngine } from '../core/engine';

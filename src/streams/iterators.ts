@@ -1,4 +1,5 @@
-import type { PriceTick, StockPriceOptions } from '../types';
+import type { StockPriceOptions } from '../types/options';
+import type { PriceTick } from '../types/tick';
 import { resolveOptions } from '../core/options';
 import { rejectSeriesOnlyOptions, validateOptions } from '../core/validate';
 import { createTickSource } from '../core/ticks';
