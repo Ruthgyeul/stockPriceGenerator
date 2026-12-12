@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { applyStep } from '../src/utils/applyStep';
+import { applyStep, decimalPlaces } from '../src/utils/applyStep';
 import { getStockPrices } from '../src';
 
 describe('applyStep', () => {
@@ -22,6 +22,30 @@ describe('applyStep', () => {
 
     test('treats bounds that are themselves multiples of the step as reachable', () => {
         expect(applyStep(10_049, 100, { min: 9_900, max: 10_000 })).toBe(10_000);
+    });
+});
+
+describe('fractional steps', () => {
+    test('counts decimal places, including exponent notation', () => {
+        expect(decimalPlaces(500)).toBe(0);
+        expect(decimalPlaces(0.05)).toBe(2);
+        expect(decimalPlaces(0.25)).toBe(2);
+        expect(decimalPlaces(1e-7)).toBe(7);
+        expect(decimalPlaces(2.5e-3)).toBe(4);
+    });
+
+    test('returns exact multiples without floating-point noise', () => {
+        expect(applyStep(100.79, 0.1)).toBe(100.8);
+        expect(applyStep(0.3, 0.1)).toBe(0.3);
+        expect(applyStep(1.2345, 0.0005)).toBe(1.2345);
+        expect(applyStep(100.29, 0.1, { min: 100, max: 100.3 })).toBe(100.3);
+    });
+
+    test('keeps every generated price at the precision of the step', () => {
+        const { data } = getStockPrices({ startPrice: 100, length: 500, step: 0.1, seed: 3 });
+        for (const price of data) {
+            expect(decimalPlaces(price)).toBeLessThanOrEqual(1);
+        }
     });
 });
 
