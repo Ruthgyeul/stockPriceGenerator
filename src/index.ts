@@ -4,6 +4,7 @@ import type { Algorithm as AlgorithmType } from './utils/algorithm/algorithms';
 import { minMaxCheck } from './utils/minMaxCheck';
 import { killStock } from './utils/killStock';
 import { auxiliaryRandom } from './utils/seed';
+import { applyStep } from './utils/applyStep';
 import { validateOptions } from './utils/validateOptions';
 
 interface NextPriceParams {
@@ -66,9 +67,11 @@ function computeNextPrice(params: NextPriceParams): number {
         jumpVolatility
     });
 
-    // Apply step size discretization if specified
+    // Apply step size discretization if specified, keeping the result inside the
+    // bounds (min/max are ignored once delisting is enabled, as in the models).
     if (step && step > 0) {
-        nextPrice = Math.round(nextPrice / step) * step;
+        const bounded = !delisting && !(min === 0 && max === 0);
+        nextPrice = applyStep(nextPrice, step, bounded ? { min, max } : undefined);
     }
 
     return nextPrice;
