@@ -1,3 +1,5 @@
+import { mathRandom } from '../random/rng';
+import type { RandomSource } from '../random/rng';
 import { BOUNDS_PULLBACK_FRACTION } from '../core/constants';
 
 // A price that lands outside [min, max] is pulled back by a random fraction of the
@@ -8,7 +10,7 @@ export function minMaxCheck(
     min: number,
     max: number,
     price: number,
-    random: () => number = Math.random
+    random: RandomSource = mathRandom
 ): number {
     if (min === 0 && max === 0) {
         return price;
@@ -19,7 +21,7 @@ export function minMaxCheck(
     }
 
     const range = max - min;
-    const pullback = random() * BOUNDS_PULLBACK_FRACTION * range;
+    const pullback = random.next() * BOUNDS_PULLBACK_FRACTION * range;
     const adjusted = price < min ? price + pullback : price - pullback;
 
     return Math.min(Math.max(adjusted, min), max);

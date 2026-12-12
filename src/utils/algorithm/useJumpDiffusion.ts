@@ -1,5 +1,6 @@
 import type { AlgorithmParams } from './algorithmParams';
-import { auxiliaryRandom, seededRandom } from '../seed';
+import { createAuxiliaryRandom, createTickRandom } from '../../random/rng';
+import { standardNormal } from '../../random/gaussian';
 import { minMaxCheck } from '../minMaxCheck';
 import { killStock } from '../killStock';
 import { outputType } from '../outputType';
@@ -23,21 +24,18 @@ export function JumpDiffusion({
 }: AlgorithmParams): number {
     const dt = STEP_IN_YEARS;
 
-    const u1 = seededRandom(seed);
-    const u2 = seededRandom(seed !== undefined ? seed + 1 : undefined); // ensure different seed
-    const z = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2); // standard normal
+    const random = createTickRandom(seed);
+    const z = standardNormal(random);
 
     const diffusion = Math.exp(
         (drift - 0.5 * volatility * volatility) * dt + volatility * Math.sqrt(dt) * z
     );
 
     // A jump fires this tick with probability jumpIntensity * dt (Poisson thinning for small dt).
-    const jumpDraw = seededRandom(seed !== undefined ? seed + 2 : undefined);
+    const jumpDraw = random.next();
     let jump = 1;
     if (jumpDraw < jumpIntensity * dt) {
-        const j1 = seededRandom(seed !== undefined ? seed + 3 : undefined);
-        const j2 = seededRandom(seed !== undefined ? seed + 4 : undefined);
-        const jumpZ = Math.sqrt(-2.0 * Math.log(j1)) * Math.cos(2.0 * Math.PI * j2);
+        const jumpZ = standardNormal(random);
         jump = Math.exp(jumpMean + jumpVolatility * jumpZ);
     }
 
@@ -49,7 +47,7 @@ export function JumpDiffusion({
         nextPrice = killStock(nextPrice);
     } else {
         // Check min and max limits
-        nextPrice = minMaxCheck(min, max, nextPrice, auxiliaryRandom(seed));
+        nextPrice = minMaxCheck(min, max, nextPrice, createAuxiliaryRandom(seed));
     }
 
     // Output with specified data type

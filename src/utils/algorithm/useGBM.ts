@@ -1,5 +1,6 @@
 import type { AlgorithmParams } from './algorithmParams';
-import { auxiliaryRandom, seededRandom } from '../seed';
+import { createAuxiliaryRandom, createTickRandom } from '../../random/rng';
+import { standardNormal } from '../../random/gaussian';
 import { minMaxCheck } from '../minMaxCheck';
 import { killStock } from '../killStock';
 import { outputType } from '../outputType';
@@ -17,9 +18,8 @@ export function GBM({
 }: AlgorithmParams): number {
     const dt = STEP_IN_YEARS;
 
-    const u1 = seededRandom(seed);
-    const u2 = seededRandom(seed !== undefined ? seed + 1 : undefined); // ensure different seed
-    const z = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2); // standard normal
+    const random = createTickRandom(seed);
+    const z = standardNormal(random);
 
     const change = Math.exp(
         (drift - 0.5 * volatility * volatility) * dt + volatility * Math.sqrt(dt) * z
@@ -33,7 +33,7 @@ export function GBM({
         nextPrice = killStock(nextPrice);
     } else {
         // Check min and max limits
-        nextPrice = minMaxCheck(min, max, nextPrice, auxiliaryRandom(seed));
+        nextPrice = minMaxCheck(min, max, nextPrice, createAuxiliaryRandom(seed));
     }
 
     // Output with specified data type

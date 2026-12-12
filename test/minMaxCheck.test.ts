@@ -47,8 +47,8 @@ describe('minMaxCheck', () => {
 
     test('takes the pullback fraction from the given random source', () => {
         // A fraction of 0.5 pulls back 5% of the 2000 range: 12000 - 100 = 11900, clamped to 11000.
-        expect(minMaxCheck(9000, 11000, 12000, () => 0.5)).toBe(11000);
+        expect(minMaxCheck(9000, 11000, 12000, { next: () => 0.5 })).toBe(11000);
         // 8950 + 0.5 * 0.1 * 2000 = 9050
-        expect(minMaxCheck(9000, 11000, 8950, () => 0.5)).toBe(9050);
+        expect(minMaxCheck(9000, 11000, 8950, { next: () => 0.5 })).toBe(9050);
     });
 });

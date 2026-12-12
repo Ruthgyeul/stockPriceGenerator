@@ -1,5 +1,5 @@
 import type { AlgorithmParams } from './algorithmParams';
-import { auxiliaryRandom, seededRandom } from '../seed';
+import { createAuxiliaryRandom, createTickRandom } from '../../random/rng';
 import { minMaxCheck } from '../minMaxCheck';
 import { killStock } from '../killStock';
 import { outputType } from '../outputType';
@@ -15,7 +15,7 @@ export function RandomWalk({
     delisting = false,
     dataType = 'float'
 }: AlgorithmParams): number {
-    const random = seededRandom(seed);
+    const random = createTickRandom(seed).next();
     const epsilon = (random - 0.5) * 2; // scale to [-1, 1]
     const dt = STEP_IN_YEARS;
 
@@ -30,7 +30,7 @@ export function RandomWalk({
         nextPrice = killStock(nextPrice);
     } else {
         // Check min and max limits
-        nextPrice = minMaxCheck(min, max, nextPrice, auxiliaryRandom(seed));
+        nextPrice = minMaxCheck(min, max, nextPrice, createAuxiliaryRandom(seed));
     }
 
     // Output with specified data type

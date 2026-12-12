@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { seededRandom } from '../src/utils/seed';
+import { seededRandom } from '../../src/random/seed';
 
 describe('seededRandom', () => {
     test('produces the same value for the same seed', () => {

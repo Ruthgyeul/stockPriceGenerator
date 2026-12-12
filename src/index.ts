@@ -2,7 +2,7 @@ import type { StockPriceOptions, StockPriceResult, StockPriceGenerator } from '.
 import { algorithms } from './utils/algorithm/algorithms';
 import { minMaxCheck } from './utils/minMaxCheck';
 import { killStock } from './utils/killStock';
-import { auxiliaryRandom } from './utils/seed';
+import { createAuxiliaryRandom } from './random/rng';
 import { applyStep } from './utils/applyStep';
 import { resolveOptions } from './core/options';
 import type { ResolvedOptions } from './core/options';
@@ -57,7 +57,7 @@ function computeStartPrice(options: ResolvedOptions): number {
 
     const constrained = delisting
         ? killStock(startPrice)
-        : minMaxCheck(min, max, startPrice, auxiliaryRandom(seed));
+        : minMaxCheck(min, max, startPrice, createAuxiliaryRandom(seed));
     const formatted = outputType(constrained, dataType);
 
     if (step && step > 0) {
