@@ -1,7 +1,7 @@
 {
   "name": "stockprice-generator",
   "description": "A package for generating synthetic stock price data using various random algorithm models",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "commonjs",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
