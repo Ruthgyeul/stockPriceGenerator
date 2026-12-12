@@ -1,4 +1,4 @@
-import type { ModelStep } from './types';
+import type { ModelStep, PriceModel } from './types';
 import { standardNormal } from '../random/gaussian';
 
 /**
@@ -6,7 +6,7 @@ import { standardNormal } from '../random/gaussian';
  * with probability jumpIntensity * dt (Poisson thinning for small dt) and has a
  * log-normal size exp(jumpMean + jumpVolatility Z).
  */
-export const jumpDiffusionStep: ModelStep = (
+const jumpDiffusionStep: ModelStep = (
     price,
     { volatility, drift, jumpIntensity, jumpMean, jumpVolatility },
     { dt, random }
@@ -22,4 +22,10 @@ export const jumpDiffusionStep: ModelStep = (
     }
 
     return price * diffusion * jump;
+};
+
+export const jumpDiffusionModel: PriceModel = {
+    name: 'JumpDiffusion',
+    parameters: ['jumpIntensity', 'jumpMean', 'jumpVolatility'],
+    step: jumpDiffusionStep
 };

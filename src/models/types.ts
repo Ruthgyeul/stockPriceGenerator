@@ -31,3 +31,13 @@ export interface StepContext {
  * price, while bounds, delisting, and formatting are applied by the engine.
  */
 export type ModelStep = (price: number, params: ModelParams, context: StepContext) => number;
+
+/** A price model that can be selected with the `algorithm` option. */
+export interface PriceModel {
+    /** Name used in the `algorithm` option. */
+    readonly name: string;
+    /** Model-specific parameters it reads, besides volatility and drift. */
+    readonly parameters: readonly (keyof ModelParams)[];
+    /** Advances the price by one step. */
+    readonly step: ModelStep;
+}

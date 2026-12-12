@@ -1,5 +1,5 @@
 import type { StockPriceOptions, StockPriceResult, StockPriceGenerator } from './types';
-import { algorithms } from './utils/algorithm/algorithms';
+import { getModel } from './models/registry';
 import { createAuxiliaryRandom, createTickRandom } from './random/rng';
 import { STEP_IN_YEARS } from './core/constants';
 import { applyConstraints, buildConstraints } from './constraints/pipeline';
@@ -17,8 +17,7 @@ function computeNextPrice(currentPrice: number, options: ResolvedOptions, tick: 
     }
 
     const tickSeed = options.seed !== undefined ? options.seed + tick : undefined;
-    const step = algorithms[options.algorithm];
-    const raw = step(currentPrice, options, {
+    const raw = getModel(options.algorithm).step(currentPrice, options, {
         dt: STEP_IN_YEARS,
         random: createTickRandom(tickSeed)
     });

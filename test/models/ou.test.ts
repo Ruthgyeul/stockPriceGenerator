@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { getStockPrices, getContStockPrices, StockPriceOptions } from '../src';
+import { getStockPrices, getContStockPrices, StockPriceOptions } from '../../src';
 
 describe('OU (Ornstein-Uhlenbeck) Algorithm - Stock Price Generator', () => {
     afterEach(() => {

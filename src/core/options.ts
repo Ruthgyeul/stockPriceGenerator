@@ -1,5 +1,5 @@
 import type { StockPriceOptions, DataType } from '../types';
-import type { Algorithm } from '../utils/algorithm/algorithms';
+import type { Algorithm } from '../models/registry';
 import { DEFAULTS } from './defaults';
 
 /**

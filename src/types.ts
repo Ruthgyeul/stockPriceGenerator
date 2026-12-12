@@ -1,4 +1,4 @@
-import type { Algorithm } from './utils/algorithm/algorithms';
+import type { Algorithm } from './models/registry';
 
 export type { Algorithm };
 
