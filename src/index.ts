@@ -203,12 +203,24 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
                 this.currentPrice = nextPrice;
                 this.options.onPrice?.(this.currentPrice, this.previousPrice);
             } catch (error) {
-                this.options.onError?.(error as Error);
+                this.reportError(error);
             }
             this.timer = setTimeout(tick, this.interval);
         };
 
         this.timer = setTimeout(tick, this.interval);
+    }
+
+    // Errors from a tick (including a throwing onPrice) go to onError. onError itself
+    // runs in isolation: if it throws, the generator logs that and keeps ticking.
+    private reportError(error: unknown): void {
+        const normalized =
+            error instanceof Error ? error : new Error(String(error), { cause: error });
+        try {
+            this.options.onError?.(normalized);
+        } catch (callbackError) {
+            console.error('stockprice-generator: onError callback threw', callbackError);
+        }
     }
 
     start(): void {

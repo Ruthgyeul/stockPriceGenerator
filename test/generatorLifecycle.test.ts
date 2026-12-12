@@ -74,4 +74,46 @@ describe('continuous generator lifecycle', () => {
 
         expect(onPrice).not.toHaveBeenCalled();
     });
+
+    test('keeps ticking when onError itself throws', () => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const onPrice = vi.fn(() => {
+            throw new Error('onPrice failed');
+        });
+        const onError = vi.fn(() => {
+            throw new Error('onError failed');
+        });
+        const generator = getContStockPrices({ ...baseOptions, onPrice, onError });
+
+        generator.start();
+        vi.advanceTimersByTime(100);
+        generator.stop();
+
+        expect(onPrice).toHaveBeenCalledTimes(5);
+        expect(onError).toHaveBeenCalledTimes(5);
+        expect(consoleError).toHaveBeenCalledWith(
+            'stockprice-generator: onError callback threw',
+            expect.any(Error)
+        );
+    });
+
+    test('wraps non-Error throws in an Error before calling onError', () => {
+        const onError = vi.fn();
+        const generator = getContStockPrices({
+            ...baseOptions,
+            onPrice: () => {
+                throw 'plain string';
+            },
+            onError
+        });
+
+        generator.start();
+        vi.advanceTimersByTime(20);
+        generator.stop();
+
+        const reported = onError.mock.calls[0]![0] as Error;
+        expect(reported).toBeInstanceOf(Error);
+        expect(reported.message).toBe('plain string');
+        expect(reported.cause).toBe('plain string');
+    });
 });
