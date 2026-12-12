@@ -226,7 +226,10 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
         }
     }
 
+    // Only a paused run can be continued: before start() or after stop() there is
+    // nothing to resume, and start() is the way to begin (and fire onStart).
     continue(): void {
+        if (!this.paused) return;
         this.paused = false;
         this.runTimer();
     }

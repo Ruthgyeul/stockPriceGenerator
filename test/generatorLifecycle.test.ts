@@ -52,4 +52,26 @@ describe('continuous generator lifecycle', () => {
 
         expect(onStop).not.toHaveBeenCalled();
     });
+
+    test('ignores continue() before start()', () => {
+        const onPrice = vi.fn();
+        const generator = getContStockPrices({ ...baseOptions, onPrice });
+
+        generator.continue();
+        vi.advanceTimersByTime(100);
+
+        expect(onPrice).not.toHaveBeenCalled();
+    });
+
+    test('ignores continue() after stop()', () => {
+        const onPrice = vi.fn();
+        const generator = getContStockPrices({ ...baseOptions, onPrice });
+
+        generator.start();
+        generator.stop();
+        generator.continue();
+        vi.advanceTimersByTime(100);
+
+        expect(onPrice).not.toHaveBeenCalled();
+    });
 });
