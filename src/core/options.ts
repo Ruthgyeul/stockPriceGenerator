@@ -1,5 +1,6 @@
 import type { StockPriceOptions, DataType } from '../types';
 import type { Algorithm } from '../models/registry';
+import type { CustomModel } from '../models/custom';
 import { DEFAULTS } from './defaults';
 import { decimalsForDataType } from '../format/decimals';
 import { toEpochMs } from '../calendar/dateInput';
@@ -35,7 +36,7 @@ export interface ResolvedOptions {
     startTime: number | undefined;
     volatility: number;
     drift: number;
-    algorithm: Algorithm;
+    algorithm: Algorithm | CustomModel;
     seed: number | undefined;
     min: number;
     max: number;

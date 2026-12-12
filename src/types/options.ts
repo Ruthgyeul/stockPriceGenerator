@@ -4,10 +4,13 @@ import type { TickSizeFunction, TickSizePreset } from '../format/tickSize';
 import type { PriceTick } from './tick';
 import type { Scenario } from '../scenarios/presets';
 import type { Innovations } from '../random/innovations';
+import type { CustomModel, CustomModelContext } from '../models/custom';
 import type { HaltEvent, PriceEvent, ShockEvent } from '../events/events';
 
 export type {
     Algorithm,
+    CustomModel,
+    CustomModelContext,
     HaltEvent,
     Innovations,
     PriceEvent,
@@ -185,10 +188,11 @@ export interface StockPriceOptions {
      */
     events?: readonly PriceEvent[];
     /**
-     * Price model.
+     * Price model: a built-in model name, or a function `(price, context) => nextPrice`
+     * that draws randomness only from `context.random` and `context.shock`.
      * @defaultValue 'RandomWalk'
      */
-    algorithm?: Algorithm;
+    algorithm?: Algorithm | CustomModel;
     /**
      * `OU` only: the level the price reverts toward.
      * @defaultValue the start price

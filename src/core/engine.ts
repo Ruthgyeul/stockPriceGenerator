@@ -1,6 +1,6 @@
 import type { ResolvedOptions } from './options';
 import type { PriceModel } from '../models/types';
-import { getModel } from '../models/registry';
+import { resolveModel } from '../models/registry';
 import { createAuxiliaryRandom, createShapeRandom, createTickRandom } from '../random/rng';
 import { createShockSource } from '../random/innovations';
 import { activeBounds, applyConstraints, buildConstraints } from '../constraints/pipeline';
@@ -38,7 +38,7 @@ export interface PriceEngine {
 }
 
 export function createPriceEngine(options: ResolvedOptions): PriceEngine {
-    const model: PriceModel = getModel(options.algorithm);
+    const model: PriceModel = resolveModel(options.algorithm);
     const constraints: PriceConstraint[] = buildConstraints(options);
     const formatters: PriceFormatter[] = buildFormatters(options);
     const fixedBounds = activeBounds(options);

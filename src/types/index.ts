@@ -1,5 +1,7 @@
 export type {
     Algorithm,
+    CustomModel,
+    CustomModelContext,
     DataType,
     DateInput,
     HaltEvent,

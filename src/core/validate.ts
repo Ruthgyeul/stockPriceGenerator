@@ -250,7 +250,12 @@ export function validateOptions(options: StockPriceOptions): void {
         expected: `a non-negative number of milliseconds no greater than ${MAX_TIMER_DELAY}`
     });
 
-    checkOneOf('algorithm', options.algorithm, ALGORITHMS, isAlgorithm);
+    checkOneOf(
+        'algorithm',
+        options.algorithm,
+        [...ALGORITHMS, '(a custom model function)'],
+        (value) => isAlgorithm(value) || typeof value === 'function'
+    );
     checkOneOf('innovations', options.innovations, INNOVATIONS, (value) =>
         INNOVATIONS.some((name) => name === value)
     );
