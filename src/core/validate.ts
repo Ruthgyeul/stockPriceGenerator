@@ -1,42 +1,123 @@
+import type { StockPriceOptions } from '../types';
+import { isAlgorithm, ALGORITHMS } from '../models/registry';
 import { StockPriceOptionsError } from './errors';
 
-// Structural option errors (bad startPrice/length/min-max) fail fast and synchronously,
-// unlike per-tick algorithm errors (e.g. negative volatility) which surface later via onError.
-export interface ValidatableOptions {
-    startPrice: number;
-    length?: number;
+// Option errors fail fast and synchronously, before any price is generated.
+
+type NumericOption = {
+    [K in keyof StockPriceOptions]-?: StockPriceOptions[K] extends number | undefined ? K : never;
+}[keyof StockPriceOptions];
+
+interface NumberRule {
+    /** Smallest allowed value. */
     min?: number;
+    /** Whether `min` itself is excluded. */
+    exclusiveMin?: boolean;
+    /** Largest allowed value. */
     max?: number;
+    /** Whether the value must be an integer. */
+    integer?: boolean;
+    /** How the requirement reads in the error message, e.g. "a positive integer". */
+    expected: string;
 }
 
-export function validateOptions({
-    startPrice,
-    length,
-    min = 0,
-    max = 0
-}: ValidatableOptions): void {
-    if (startPrice < 0) {
-        throw new StockPriceOptionsError(
-            'OUT_OF_RANGE',
-            'startPrice',
-            'startPrice must be a non-negative number'
-        );
-    }
+const DATA_TYPES = ['float', 'int'] as const;
+const CALLBACKS = ['onStart', 'onPrice', 'onStop', 'onComplete', 'onError'] as const;
 
-    if (length !== undefined && length <= 0) {
-        throw new StockPriceOptionsError(
-            'OUT_OF_RANGE',
-            'length',
-            'length must be a positive integer'
-        );
-    }
+function fail(code: StockPriceOptionsError['code'], option: string, message: string): never {
+    throw new StockPriceOptionsError(code, option, message);
+}
 
+// Checks an optional numeric option. Undefined values are skipped so defaults apply.
+function checkNumber(options: StockPriceOptions, name: NumericOption, rule: NumberRule): void {
+    const value: unknown = options[name];
+    if (value === undefined) return;
+
+    const message = `${name} must be ${rule.expected}`;
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+        fail('INVALID_NUMBER', name, message);
+    }
+    if (rule.integer && !Number.isInteger(value)) {
+        fail('NOT_AN_INTEGER', name, message);
+    }
+    const belowMin =
+        rule.min !== undefined && (rule.exclusiveMin ? value <= rule.min : value < rule.min);
+    const aboveMax = rule.max !== undefined && value > rule.max;
+    if (belowMin || aboveMax) {
+        fail('OUT_OF_RANGE', name, message);
+    }
+}
+
+function checkOneOf(
+    name: string,
+    value: unknown,
+    allowed: readonly string[],
+    isAllowed: (value: unknown) => boolean
+): void {
+    if (value === undefined || isAllowed(value)) return;
+    fail(
+        'INVALID_VALUE',
+        name,
+        `${name} must be one of ${allowed.map((v) => `'${v}'`).join(', ')}`
+    );
+}
+
+function checkTypes(options: StockPriceOptions): void {
+    if (options.delisting !== undefined && typeof options.delisting !== 'boolean') {
+        fail('INVALID_VALUE', 'delisting', 'delisting must be a boolean');
+    }
+    for (const name of CALLBACKS) {
+        const callback: unknown = options[name];
+        if (callback !== undefined && typeof callback !== 'function') {
+            fail('INVALID_VALUE', name, `${name} must be a function`);
+        }
+    }
+}
+
+/**
+ * Validates options before they are resolved.
+ *
+ * @throws StockPriceOptionsError for the first invalid option found.
+ */
+export function validateOptions(options: StockPriceOptions): void {
+    // startPrice is required by the type, but JavaScript callers can still omit it.
+    const startPrice: unknown = options.startPrice;
+    if (startPrice === undefined) {
+        fail('INVALID_NUMBER', 'startPrice', 'startPrice must be a non-negative number');
+    }
+    checkNumber(options, 'startPrice', { min: 0, expected: 'a non-negative number' });
+    checkNumber(options, 'length', { min: 1, integer: true, expected: 'a positive integer' });
+    checkNumber(options, 'volatility', { expected: 'a finite number' });
+    checkNumber(options, 'drift', { expected: 'a finite number' });
+    checkNumber(options, 'seed', {
+        integer: true,
+        min: Number.MIN_SAFE_INTEGER,
+        max: Number.MAX_SAFE_INTEGER,
+        expected: 'a safe integer'
+    });
+    checkNumber(options, 'min', { min: 0, expected: 'a non-negative number' });
+    checkNumber(options, 'max', { min: 0, expected: 'a non-negative number' });
+    // 0 keeps its historical meaning of "no step".
+    checkNumber(options, 'step', { min: 0, expected: 'a non-negative number' });
+    checkNumber(options, 'longTermMean', {
+        min: 0,
+        exclusiveMin: true,
+        expected: 'a positive number'
+    });
+    checkNumber(options, 'reversionSpeed', { min: 0, expected: 'a non-negative number' });
+    checkNumber(options, 'jumpIntensity', { min: 0, expected: 'a non-negative number' });
+    checkNumber(options, 'jumpMean', { expected: 'a finite number' });
+    checkNumber(options, 'jumpVolatility', { min: 0, expected: 'a non-negative number' });
+
+    checkOneOf('algorithm', options.algorithm, ALGORITHMS, isAlgorithm);
+    checkOneOf('dataType', options.dataType, DATA_TYPES, (value) =>
+        DATA_TYPES.some((type) => type === value)
+    );
+    checkTypes(options);
+
+    const { min = 0, max = 0 } = options;
     // (0, 0) is the documented "unbounded" sentinel, not a real min>max misconfiguration.
     if (!(min === 0 && max === 0) && min > max) {
-        throw new StockPriceOptionsError(
-            'CONFLICTING_OPTIONS',
-            'min',
-            'min must not be greater than max'
-        );
+        fail('CONFLICTING_OPTIONS', 'min', 'min must not be greater than max');
     }
 }
