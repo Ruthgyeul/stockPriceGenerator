@@ -47,3 +47,8 @@ jobs:
 
       - name: Run Tests
         run: npm run test:coverage
+
+      - name: Run examples
+        # Examples import the package by name, so they run against the built entry points.
+        timeout-minutes: 2
+        run: for example in examples/*.mjs examples/*.cjs; do node "$example"; done
