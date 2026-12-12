@@ -1,0 +1,50 @@
+import type { StockPriceOptions, DataType } from '../types';
+import type { Algorithm } from '../utils/algorithm/algorithms';
+import { DEFAULTS } from './defaults';
+
+/**
+ * Options with every default applied. The engine only ever reads resolved options,
+ * so defaults are decided in one place (here) instead of at each call site.
+ */
+export interface ResolvedOptions {
+    startPrice: number;
+    length: number;
+    volatility: number;
+    drift: number;
+    algorithm: Algorithm;
+    seed: number | undefined;
+    min: number;
+    max: number;
+    delisting: boolean;
+    dataType: DataType;
+    step: number | undefined;
+    longTermMean: number;
+    reversionSpeed: number;
+    jumpIntensity: number;
+    jumpMean: number;
+    jumpVolatility: number;
+    interval: number;
+}
+
+export function resolveOptions(options: StockPriceOptions): ResolvedOptions {
+    return {
+        startPrice: options.startPrice,
+        length: options.length ?? DEFAULTS.length,
+        volatility: options.volatility ?? DEFAULTS.volatility,
+        drift: options.drift ?? DEFAULTS.drift,
+        algorithm: options.algorithm ?? DEFAULTS.algorithm,
+        seed: options.seed,
+        min: options.min ?? DEFAULTS.min,
+        max: options.max ?? DEFAULTS.max,
+        delisting: options.delisting ?? DEFAULTS.delisting,
+        dataType: options.dataType ?? DEFAULTS.dataType,
+        step: options.step,
+        longTermMean: options.longTermMean ?? options.startPrice,
+        reversionSpeed: options.reversionSpeed ?? DEFAULTS.reversionSpeed,
+        jumpIntensity: options.jumpIntensity ?? DEFAULTS.jumpIntensity,
+        jumpMean: options.jumpMean ?? DEFAULTS.jumpMean,
+        jumpVolatility: options.jumpVolatility ?? DEFAULTS.jumpVolatility,
+        // An interval of 0 has always fallen back to the default.
+        interval: options.interval || DEFAULTS.interval
+    };
+}

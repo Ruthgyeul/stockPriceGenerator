@@ -1,99 +1,59 @@
-import type { StockPriceOptions, StockPriceResult, StockPriceGenerator, DataType } from './types';
+import type { StockPriceOptions, StockPriceResult, StockPriceGenerator } from './types';
 import { algorithms } from './utils/algorithm/algorithms';
-import type { Algorithm as AlgorithmType } from './utils/algorithm/algorithms';
 import { minMaxCheck } from './utils/minMaxCheck';
 import { killStock } from './utils/killStock';
 import { auxiliaryRandom } from './utils/seed';
 import { applyStep } from './utils/applyStep';
-import { DEFAULTS } from './core/defaults';
+import { resolveOptions } from './core/options';
+import type { ResolvedOptions } from './core/options';
 import { validateOptions } from './utils/validateOptions';
 import { outputType } from './utils/outputType';
 
-interface NextPriceParams {
-    currentPrice: number;
-    volatility: number;
-    drift: number;
-    algorithm: AlgorithmType;
-    seed?: number;
-    min: number;
-    max: number;
-    delisting: boolean;
-    dataType: DataType;
-    step?: number;
-    longTermMean?: number;
-    reversionSpeed?: number;
-    jumpIntensity?: number;
-    jumpMean?: number;
-    jumpVolatility?: number;
+// True when min/max bounds are in effect: bounds are ignored once delisting is
+// enabled, and (0, 0) means "unbounded".
+function hasBounds(options: ResolvedOptions): boolean {
+    return !options.delisting && !(options.min === 0 && options.max === 0);
 }
 
 // Single source of truth for "what's the next price" used by both the one-shot
 // array generator and the continuous generator, so the two APIs can't drift apart.
-function computeNextPrice(params: NextPriceParams): number {
-    const {
-        currentPrice,
-        volatility,
-        drift,
-        algorithm,
-        seed,
-        min,
-        max,
-        delisting,
-        dataType,
-        step,
-        longTermMean,
-        reversionSpeed,
-        jumpIntensity,
-        jumpMean,
-        jumpVolatility
-    } = params;
+// `tick` is the 1-based index of the price being generated; it advances the seed.
+function computeNextPrice(currentPrice: number, options: ResolvedOptions, tick: number): number {
+    const { volatility, seed, min, max, step } = options;
 
     if (volatility < 0) {
         throw new Error('Volatility must be a non-negative number');
     }
 
-    const selectedAlgorithm = algorithms[algorithm];
+    const selectedAlgorithm = algorithms[options.algorithm];
     let nextPrice = selectedAlgorithm({
         currentPrice,
         volatility,
-        drift,
-        seed,
+        drift: options.drift,
+        seed: seed !== undefined ? seed + tick : undefined,
         min,
         max,
-        delisting,
-        dataType,
-        longTermMean,
-        reversionSpeed,
-        jumpIntensity,
-        jumpMean,
-        jumpVolatility
+        delisting: options.delisting,
+        dataType: options.dataType,
+        longTermMean: options.longTermMean,
+        reversionSpeed: options.reversionSpeed,
+        jumpIntensity: options.jumpIntensity,
+        jumpMean: options.jumpMean,
+        jumpVolatility: options.jumpVolatility
     });
 
-    // Apply step size discretization if specified, keeping the result inside the
-    // bounds (min/max are ignored once delisting is enabled, as in the models).
+    // Apply step size discretization if specified, keeping the result inside the bounds.
     if (step && step > 0) {
-        const bounded = !delisting && !(min === 0 && max === 0);
-        nextPrice = applyStep(nextPrice, step, bounded ? { min, max } : undefined);
+        nextPrice = applyStep(nextPrice, step, hasBounds(options) ? { min, max } : undefined);
     }
 
     return nextPrice;
 }
 
-interface StartPriceParams {
-    startPrice: number;
-    seed?: number;
-    min: number;
-    max: number;
-    delisting: boolean;
-    dataType: DataType;
-    step?: number;
-}
-
 // The first value of a series goes through the same constraints and formatting as
 // every generated tick, so it never shows more precision than the rest of the data.
-function computeStartPrice(params: StartPriceParams): number {
-    const { startPrice, seed, min, max, delisting, dataType, step } = params;
-    const bounded = !delisting && !(min === 0 && max === 0);
+function computeStartPrice(options: ResolvedOptions): number {
+    const { startPrice, seed, min, max, delisting, dataType, step } = options;
 
     const constrained = delisting
         ? killStock(startPrice)
@@ -101,7 +61,7 @@ function computeStartPrice(params: StartPriceParams): number {
     const formatted = outputType(constrained, dataType);
 
     if (step && step > 0) {
-        return applyStep(formatted, step, bounded ? { min, max } : undefined);
+        return applyStep(formatted, step, hasBounds(options) ? { min, max } : undefined);
     }
     return formatted;
 }
@@ -111,7 +71,8 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
     private previousPrice: number | null; // Price before the current one
     private readonly interval: number; // Interval in milliseconds
     private timer: ReturnType<typeof setTimeout> | null; // Timer ID
-    private readonly options: StockPriceOptions; // Options for the generator
+    private readonly options: StockPriceOptions; // Options as given (callbacks are read from here)
+    private readonly resolved: ResolvedOptions; // Options with defaults applied
     private tick: number; // Number of prices generated so far, used to advance the seed
     private paused = false; // Started and then paused; stop() must still end the run
     private nextTickAt = 0; // Wall-clock time (ms) the next tick is scheduled for
@@ -120,77 +81,20 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
     constructor(options: StockPriceOptions) {
         validateOptions(options);
 
-        this.options = {
-            volatility: DEFAULTS.volatility,
-            drift: DEFAULTS.drift,
-            algorithm: DEFAULTS.algorithm,
-            interval: DEFAULTS.interval,
-            ...options
-        };
-
-        const {
-            startPrice,
-            seed,
-            min = DEFAULTS.min,
-            max = DEFAULTS.max,
-            delisting = DEFAULTS.delisting,
-            dataType = DEFAULTS.dataType,
-            step
-        } = this.options;
-        this.currentPrice = computeStartPrice({
-            startPrice,
-            seed,
-            min,
-            max,
-            delisting,
-            dataType,
-            step
-        });
+        this.options = options;
+        this.resolved = resolveOptions(options);
+        this.currentPrice = computeStartPrice(this.resolved);
         this.previousPrice = null;
-        this.interval = this.options.interval || DEFAULTS.interval;
+        this.interval = this.resolved.interval;
         this.timer = null;
         this.tick = 0;
     }
 
     generateNextPrice(): number {
-        const {
-            volatility = DEFAULTS.volatility,
-            drift = DEFAULTS.drift,
-            algorithm = DEFAULTS.algorithm,
-            seed,
-            step,
-            min = DEFAULTS.min,
-            max = DEFAULTS.max,
-            delisting = DEFAULTS.delisting,
-            dataType = DEFAULTS.dataType,
-            longTermMean,
-            reversionSpeed,
-            jumpIntensity,
-            jumpMean,
-            jumpVolatility
-        } = this.options;
-
         // Advance the seed every tick; otherwise a fixed seed would make every
         // continuous tick resolve to the exact same "random" draw forever.
         this.tick += 1;
-
-        return computeNextPrice({
-            currentPrice: this.currentPrice,
-            volatility,
-            drift,
-            algorithm,
-            seed: seed !== undefined ? seed + this.tick : undefined,
-            min,
-            max,
-            delisting,
-            dataType,
-            step,
-            longTermMean: longTermMean ?? this.options.startPrice,
-            reversionSpeed,
-            jumpIntensity,
-            jumpMean,
-            jumpVolatility
-        });
+        return computeNextPrice(this.currentPrice, this.resolved, this.tick);
     }
 
     // Ticks are chained with setTimeout instead of setInterval so a slow onPrice never
@@ -304,55 +208,13 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
 
 export function getStockPrices(options: StockPriceOptions): StockPriceResult {
     validateOptions(options);
+    const resolved = resolveOptions(options);
 
-    const {
-        startPrice,
-        length = DEFAULTS.length,
-        volatility = DEFAULTS.volatility,
-        drift = DEFAULTS.drift,
-        algorithm = DEFAULTS.algorithm,
-        seed,
-        min = DEFAULTS.min,
-        max = DEFAULTS.max,
-        delisting = DEFAULTS.delisting,
-        dataType = DEFAULTS.dataType,
-        step,
-        longTermMean,
-        reversionSpeed,
-        jumpIntensity,
-        jumpMean,
-        jumpVolatility
-    } = options;
-
-    let currentPrice = computeStartPrice({
-        startPrice,
-        seed,
-        min,
-        max,
-        delisting,
-        dataType,
-        step
-    });
+    let currentPrice = computeStartPrice(resolved);
     const data: number[] = [currentPrice];
 
-    for (let i = 1; i < length; i++) {
-        currentPrice = computeNextPrice({
-            currentPrice,
-            volatility,
-            drift,
-            algorithm,
-            seed: seed !== undefined ? seed + i : undefined,
-            min,
-            max,
-            delisting,
-            dataType,
-            step,
-            longTermMean: longTermMean ?? startPrice,
-            reversionSpeed,
-            jumpIntensity,
-            jumpMean,
-            jumpVolatility
-        });
+    for (let i = 1; i < resolved.length; i++) {
+        currentPrice = computeNextPrice(currentPrice, resolved, i);
         data.push(currentPrice);
     }
 
