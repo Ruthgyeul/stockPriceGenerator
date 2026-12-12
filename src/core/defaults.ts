@@ -22,6 +22,8 @@ export const DEFAULTS = {
     jumpIntensity: 1,
     jumpMean: 0,
     jumpVolatility: 0.1,
+    garchAlpha: 0.1,
+    garchBeta: 0.85,
     innovations: 'normal' as Innovations,
     degreesOfFreedom: 5,
     delistingThreshold: 0.01

@@ -55,6 +55,8 @@ export interface ResolvedOptions {
     jumpIntensity: number;
     jumpMean: number;
     jumpVolatility: number;
+    garchAlpha: number;
+    garchBeta: number;
     innovations: Innovations;
     degreesOfFreedom: number;
     interval: number;
@@ -96,6 +98,8 @@ export function resolveOptions(given: StockPriceOptions): ResolvedOptions {
         jumpIntensity: options.jumpIntensity ?? DEFAULTS.jumpIntensity,
         jumpMean: options.jumpMean ?? DEFAULTS.jumpMean,
         jumpVolatility: options.jumpVolatility ?? DEFAULTS.jumpVolatility,
+        garchAlpha: options.garchAlpha ?? DEFAULTS.garchAlpha,
+        garchBeta: options.garchBeta ?? DEFAULTS.garchBeta,
         innovations: options.innovations ?? DEFAULTS.innovations,
         degreesOfFreedom: options.degreesOfFreedom ?? DEFAULTS.degreesOfFreedom,
         // An interval of 0 falls back to the default, as it always has.

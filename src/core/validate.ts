@@ -10,6 +10,7 @@ import { isTradingHours } from '../calendar/session';
 import { isTickSizePreset, TICK_SIZE_PRESET_NAMES } from '../format/tickSize';
 import { isScenario, SCENARIO_NAMES } from '../scenarios/presets';
 import { INNOVATIONS } from '../random/innovations';
+import { DEFAULTS } from './defaults';
 
 // Option errors fail fast and synchronously, before any price is generated.
 
@@ -233,6 +234,8 @@ export function validateOptions(options: StockPriceOptions): void {
     checkNumber(options, 'jumpIntensity', { min: 0, expected: 'a non-negative number' });
     checkNumber(options, 'jumpMean', { expected: 'a finite number' });
     checkNumber(options, 'jumpVolatility', { min: 0, expected: 'a non-negative number' });
+    checkNumber(options, 'garchAlpha', { min: 0, max: 1, expected: 'a number from 0 to 1' });
+    checkNumber(options, 'garchBeta', { min: 0, max: 1, expected: 'a number from 0 to 1' });
     checkNumber(options, 'degreesOfFreedom', {
         min: 2,
         exclusiveMin: true,
@@ -287,6 +290,13 @@ export function validateOptions(options: StockPriceOptions): void {
         fail('CONFLICTING_OPTIONS', 'min', 'min must not be greater than max');
     }
     checkEndPrice(options);
+
+    // A stationary GARCH variance needs alpha + beta < 1.
+    const garchAlpha = options.garchAlpha ?? DEFAULTS.garchAlpha;
+    const garchBeta = options.garchBeta ?? DEFAULTS.garchBeta;
+    if (garchAlpha + garchBeta >= 1) {
+        fail('CONFLICTING_OPTIONS', 'garchBeta', 'garchAlpha + garchBeta must be below 1');
+    }
 
     // RandomWalk draws uniform shocks of its own, so other shock shapes do not apply.
     const algorithm = options.algorithm ?? (options.scenario ? undefined : 'RandomWalk');

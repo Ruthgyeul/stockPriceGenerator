@@ -3,6 +3,7 @@ import { randomWalkModel } from './randomWalk';
 import { gbmModel } from './gbm';
 import { ouModel } from './ou';
 import { jumpDiffusionModel } from './jumpDiffusion';
+import { garchModel } from './garch';
 
 /**
  * Every built-in model, keyed by the name used in the `algorithm` option.
@@ -12,7 +13,8 @@ export const MODELS = {
     RandomWalk: randomWalkModel,
     GBM: gbmModel,
     OU: ouModel,
-    JumpDiffusion: jumpDiffusionModel
+    JumpDiffusion: jumpDiffusionModel,
+    GARCH: garchModel
 } as const satisfies Record<string, PriceModel>;
 
 /** Name of a built-in price model. */

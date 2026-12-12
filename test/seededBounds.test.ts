@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { getContStockPrices, getStockPrices } from '../src';
 import type { Algorithm, StockPriceOptions } from '../src';
 
-const ALGORITHMS: Algorithm[] = ['RandomWalk', 'GBM', 'OU', 'JumpDiffusion'];
+const ALGORITHMS: Algorithm[] = ['RandomWalk', 'GBM', 'OU', 'JumpDiffusion', 'GARCH'];
 
 // Tight bounds and high volatility so the pullback path runs on most ticks.
 const boundedOptions: StockPriceOptions = {

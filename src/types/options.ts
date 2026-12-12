@@ -197,6 +197,18 @@ export interface StockPriceOptions {
      */
     jumpVolatility?: number;
     /**
+     * `GARCH` only: how strongly a large move raises the next step's volatility.
+     * `garchAlpha + garchBeta` must be below 1.
+     * @defaultValue 0.1
+     */
+    garchAlpha?: number;
+    /**
+     * `GARCH` only: how long high or low volatility persists; closer to
+     * `1 - garchAlpha` means longer volatility regimes.
+     * @defaultValue 0.85
+     */
+    garchBeta?: number;
+    /**
      * Distribution of the models' random shocks. `'studentT'` gives fat tails: rare
      * large moves are far more likely than with `'normal'`, at the same volatility.
      * Applies to `GBM`, `OU`, `JumpDiffusion`, and `GARCH`; `RandomWalk` uses

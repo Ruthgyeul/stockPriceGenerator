@@ -45,6 +45,7 @@ export function createPriceEngine(options: ResolvedOptions): PriceEngine {
             ? undefined
             : createPriceLimit(options.dailyPriceLimit, options.decimals);
     const dt = 1 / options.stepsPerYear;
+    const state = model.createState?.(options) ?? {};
 
     // Order: price limit, then min/max and delisting, then output formatting.
     const finalize = (
@@ -74,7 +75,7 @@ export function createPriceEngine(options: ResolvedOptions): PriceEngine {
                 random,
                 () => createShapeRandom(options.seed, tick)
             );
-            const raw = model.step(currentPrice, options, { dt, random, shock });
+            const raw = model.step(currentPrice, options, { dt, random, shock, state });
             return { price: finalize(raw, tickSeed, band), timestamp: clock.timestampAt(period) };
         },
 
