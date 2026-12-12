@@ -5,6 +5,8 @@ import { StockPriceOptionsError } from '../core/errors';
 import { createPriceFeed } from './feed';
 import type { PriceFeed } from './feed';
 import { formatSseEvent, SSE_HEADERS } from './sse';
+import { createWebSocketTransport } from './websocket';
+import type { WebSocketTransport } from './websocket';
 
 /** Options of {@link createMockPriceServer}. */
 export interface MockPriceServerOptions {
@@ -32,6 +34,12 @@ export interface MockPriceServerOptions {
     historyLength?: number;
     /** Milliseconds between keep-alive comments on idle SSE streams. @defaultValue 15000 */
     heartbeatInterval?: number;
+    /**
+     * Also serves `ws://.../symbols/:symbol/ws`, sending `{"type":"tick","data":{...}}`
+     * messages. Needs the optional `ws` package; `listen` rejects without it.
+     * @defaultValue false
+     */
+    websocket?: boolean;
     /** Called when generating a tick or writing to a client fails. */
     onError?: (error: unknown) => void;
 }
@@ -127,6 +135,7 @@ function formatUrl(host: string, port: number): string {
  * - `GET /symbols/:symbol`: the latest tick
  * - `GET /symbols/:symbol/history?limit=100`: recent ticks, oldest first
  * - `GET /symbols/:symbol/stream`: server-sent `tick` events, starting with the latest
+ * - `/symbols/:symbol/ws`: the same ticks over WebSocket, with `websocket: true`
  *
  * @throws StockPriceOptionsError when a server or symbol option is invalid.
  *
@@ -159,6 +168,17 @@ export function createMockPriceServer(options: MockPriceServerOptions): MockPric
     const streams = new Set<ServerResponse>();
     let clients = 0;
     let heartbeat: ReturnType<typeof setInterval> | undefined;
+    let webSocket: WebSocketTransport | undefined;
+
+    const hasCapacity = (): boolean => clients < settings.maxClients;
+    const acquireClient = (): boolean => {
+        if (!hasCapacity()) return false;
+        clients += 1;
+        return true;
+    };
+    const releaseClient = (): void => {
+        clients -= 1;
+    };
 
     const sendJson = (response: ServerResponse, status: number, body: JsonBody): void => {
         response.writeHead(status, {
@@ -178,11 +198,10 @@ export function createMockPriceServer(options: MockPriceServerOptions): MockPric
         request: IncomingMessage,
         response: ServerResponse
     ): void => {
-        if (clients >= settings.maxClients) {
+        if (!acquireClient()) {
             fail(response, 503, 'Too many streaming clients');
             return;
         }
-        clients += 1;
         streams.add(response);
         response.writeHead(200, { ...cors, ...SSE_HEADERS });
         const send = (tick: ReturnType<PriceFeed['latest']>): void => {
@@ -193,7 +212,7 @@ export function createMockPriceServer(options: MockPriceServerOptions): MockPric
         request.on('close', () => {
             unsubscribe();
             streams.delete(response);
-            clients -= 1;
+            releaseClient();
         });
     };
 
@@ -255,8 +274,22 @@ export function createMockPriceServer(options: MockPriceServerOptions): MockPric
 
     return {
         server,
-        listen() {
-            return new Promise((resolve, reject) => {
+        async listen() {
+            if (options.websocket && !webSocket) {
+                const transport = await createWebSocketTransport({
+                    feedFor(request) {
+                        const [root, symbol, action, ...rest] = pathSegments(request).segments;
+                        const matches = root === 'symbols' && action === 'ws' && rest.length === 0;
+                        return matches && symbol !== undefined ? feeds.get(symbol) : undefined;
+                    },
+                    hasCapacity,
+                    acquireClient,
+                    releaseClient
+                });
+                server.on('upgrade', transport.handleUpgrade);
+                webSocket = transport;
+            }
+            return new Promise<string>((resolve, reject) => {
                 server.once('error', reject);
                 server.listen(settings.port, settings.host, () => {
                     server.off('error', reject);
@@ -273,6 +306,7 @@ export function createMockPriceServer(options: MockPriceServerOptions): MockPric
         },
         close() {
             clearInterval(heartbeat);
+            webSocket?.close();
             for (const feed of feeds.values()) feed.stop();
             for (const stream of streams) stream.end();
             streams.clear();

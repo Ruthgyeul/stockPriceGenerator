@@ -83,12 +83,21 @@
     "jump-diffusion",
     "finance"
   ],
+  "peerDependencies": {
+    "ws": "^8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "ws": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.8",
+    "@types/ws": "^8.18.2",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
@@ -97,6 +106,7 @@
     "tsup": "^9.0.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "ws": "^8.23.2"
   }
 }
