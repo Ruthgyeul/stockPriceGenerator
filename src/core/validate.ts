@@ -2,7 +2,7 @@ import type { StockPriceOptions } from '../types';
 import { isAlgorithm, ALGORITHMS } from '../models/registry';
 import { StockPriceOptionsError } from './errors';
 import { MAX_DECIMALS, MAX_LENGTH, MAX_TIMER_DELAY } from './constants';
-import { isTimeframe, TIMEFRAME_NAMES } from '../calendar/timeframe';
+import { DAY_MS, isTimeframe, TIMEFRAME_NAMES, timeframeToMs } from '../calendar/timeframe';
 import { isDateInput, toEpochMs } from '../calendar/dateInput';
 import { isHolidayInput } from '../calendar/holidays';
 import { isValidTimeZone } from '../calendar/timeZone';
@@ -173,6 +173,12 @@ export function validateOptions(options: StockPriceOptions): void {
     });
     // 0 keeps its historical meaning of "no step".
     checkNumber(options, 'step', { min: 0, expected: 'a non-negative number' });
+    checkNumber(options, 'dailyPriceLimit', {
+        min: 0,
+        exclusiveMin: true,
+        max: 1,
+        expected: 'a fraction greater than 0 and at most 1'
+    });
     checkNumber(options, 'delistingThreshold', { min: 0, expected: 'a non-negative number' });
     checkNumber(options, 'longTermMean', {
         min: 0,
@@ -208,6 +214,19 @@ export function validateOptions(options: StockPriceOptions): void {
 
     if (options.tickSize !== undefined && options.step !== undefined && options.step > 0) {
         fail('CONFLICTING_OPTIONS', 'tickSize', 'tickSize cannot be combined with step');
+    }
+
+    const { timeframe } = options;
+    if (
+        options.dailyPriceLimit !== undefined &&
+        timeframe !== undefined &&
+        timeframeToMs(timeframe) > DAY_MS
+    ) {
+        fail(
+            'CONFLICTING_OPTIONS',
+            'dailyPriceLimit',
+            `dailyPriceLimit cannot be used with the '${timeframe}' timeframe`
+        );
     }
 
     // max: 0 means "no upper bound", so only a positive max can conflict with min.

@@ -2,7 +2,6 @@ import type { StockPriceOptions, StockPriceResult } from '../types';
 import { resolveOptions } from './options';
 import { validateOptions } from './validate';
 import { createPriceEngine } from './engine';
-import { createCalendar, generateTimestamps } from '../calendar/calendar';
 
 /**
  * Generates a whole price series at once.
@@ -22,12 +21,18 @@ export function getStockPrices(options: StockPriceOptions): StockPriceResult {
     const resolved = resolveOptions(options);
     const engine = createPriceEngine(resolved);
 
-    let currentPrice = engine.startPrice();
+    const withTimestamps = resolved.startTime !== undefined;
+    const first = engine.first();
+    let currentPrice = first.price;
     const data: number[] = [currentPrice];
+    const timestamps: number[] = [];
+    if (first.timestamp !== undefined) timestamps.push(first.timestamp);
 
     for (let tick = 1; tick < resolved.length; tick++) {
-        currentPrice = engine.nextPrice(currentPrice, tick);
+        const point = engine.next(currentPrice, tick);
+        currentPrice = point.price;
         data.push(currentPrice);
+        if (point.timestamp !== undefined) timestamps.push(point.timestamp);
     }
 
     const result: StockPriceResult = {
@@ -35,9 +40,6 @@ export function getStockPrices(options: StockPriceOptions): StockPriceResult {
         price: currentPrice,
         previousPrice: data.length > 1 ? data[data.length - 2] : undefined
     };
-    if (resolved.startTime !== undefined) {
-        const calendar = createCalendar(resolved);
-        result.timestamps = generateTimestamps(calendar, resolved.startTime, data.length);
-    }
+    if (withTimestamps) result.timestamps = timestamps;
     return result;
 }

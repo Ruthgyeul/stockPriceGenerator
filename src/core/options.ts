@@ -44,6 +44,8 @@ export interface ResolvedOptions {
     step: number | undefined;
     /** Tick size at a price, or undefined when prices are not rounded to ticks. */
     tickSize: TickSizeFunction | undefined;
+    /** Daily limit as a fraction of the reference price, or undefined for none. */
+    dailyPriceLimit: number | undefined;
     longTermMean: number;
     reversionSpeed: number;
     jumpIntensity: number;
@@ -79,6 +81,7 @@ export function resolveOptions(options: StockPriceOptions): ResolvedOptions {
         dataType: options.dataType ?? DEFAULTS.dataType,
         decimals: options.decimals ?? decimalsForDataType(options.dataType ?? DEFAULTS.dataType),
         step: options.step,
+        dailyPriceLimit: options.dailyPriceLimit,
         tickSize: options.tickSize === undefined ? undefined : toTickSizeFunction(options.tickSize),
         longTermMean: options.longTermMean ?? options.startPrice,
         reversionSpeed: options.reversionSpeed ?? DEFAULTS.reversionSpeed,

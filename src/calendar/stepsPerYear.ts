@@ -26,9 +26,16 @@ export function deriveStepsPerYear({
     if (stepMs > DAY_MS) return (DAYS_PER_YEAR * DAY_MS) / stepMs;
 
     const tradingDays = DAYS_PER_YEAR * (skipWeekends ? WEEKDAY_SHARE : 1);
-    if (stepMs === DAY_MS) return tradingDays;
+    return tradingDays * barsPerTradingDay(timeframe, session);
+}
 
-    // A session yields one bar per started step, e.g. 7 hourly bars for 09:00-15:30.
+/**
+ * Bars in one trading day: one per started step inside the session (7 hourly bars for
+ * 09:00-15:30), and 1 for daily or longer timeframes.
+ */
+export function barsPerTradingDay(timeframe: Timeframe, session: Session | undefined): number {
+    const stepMs = timeframeToMs(timeframe);
+    if (stepMs >= DAY_MS) return 1;
     const tradingMsPerDay = session ? session.closeMs - session.openMs : DAY_MS;
-    return tradingDays * Math.ceil(tradingMsPerDay / stepMs);
+    return Math.ceil(tradingMsPerDay / stepMs);
 }

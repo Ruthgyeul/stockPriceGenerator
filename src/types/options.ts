@@ -132,6 +132,14 @@ export interface StockPriceOptions {
      */
     tickSize?: TickSize;
     /**
+     * Largest move in a trading day, as a fraction of the previous day's close (the
+     * start price on the first day): 0.3 keeps prices within +/-30%, like KRX. Days
+     * come from the timestamps when `startDate` is set, otherwise from the number of
+     * bars in a trading day. `min` and `max` take priority over the limit. Not
+     * available for weekly timeframes.
+     */
+    dailyPriceLimit?: number;
+    /**
      * Numeric format of the output.
      * @defaultValue 'float'
      */

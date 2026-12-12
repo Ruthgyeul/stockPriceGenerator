@@ -2,47 +2,71 @@ import type { ResolvedOptions } from './options';
 import type { PriceModel } from '../models/types';
 import { getModel } from '../models/registry';
 import { createAuxiliaryRandom, createTickRandom } from '../random/rng';
-import { applyConstraints, buildConstraints } from '../constraints/pipeline';
-import type { PriceConstraint } from '../constraints/pipeline';
+import { activeBounds, applyConstraints, buildConstraints } from '../constraints/pipeline';
+import type { PriceBounds, PriceConstraint } from '../constraints/pipeline';
+import { clampToBand, createPriceLimit, intersectBounds } from '../constraints/priceLimit';
 import { applyFormatters, buildFormatters } from '../format/pipeline';
 import type { PriceFormatter } from '../format/pipeline';
+import { createClock } from '../calendar/clock';
+
+/** A generated price and, when `startDate` is set, when it happens. */
+export interface PricePoint {
+    price: number;
+    timestamp: number | undefined;
+}
 
 /**
  * Turns resolved options into prices. Both public APIs drive the same engine, so the
  * array and the continuous generator always produce the same series for a seed.
  */
 export interface PriceEngine {
-    /** The first price of a series: the start price, constrained and formatted. */
-    startPrice(): number;
+    /** The first point of a series: the start price, constrained and formatted. */
+    first(): PricePoint;
     /**
-     * The price after `currentPrice`. `tick` is the 1-based index of the price being
-     * generated and advances the seed.
+     * The point after `currentPrice`. `tick` is the 1-based index of the price being
+     * generated and advances the seed; ticks must be generated in order.
      */
-    nextPrice(currentPrice: number, tick: number): number;
+    next(currentPrice: number, tick: number): PricePoint;
 }
 
 export function createPriceEngine(options: ResolvedOptions): PriceEngine {
     const model: PriceModel = getModel(options.algorithm);
     const constraints: PriceConstraint[] = buildConstraints(options);
     const formatters: PriceFormatter[] = buildFormatters(options);
+    const fixedBounds = activeBounds(options);
+    const clock = createClock(options);
+    const limit =
+        options.dailyPriceLimit === undefined
+            ? undefined
+            : createPriceLimit(options.dailyPriceLimit, options.decimals);
     const dt = 1 / options.stepsPerYear;
 
-    const finalize = (price: number, seed: number | undefined): number =>
-        applyFormatters(
-            applyConstraints(price, constraints, createAuxiliaryRandom(seed)),
-            formatters
-        );
+    // Order: price limit, then min/max and delisting, then output formatting.
+    const finalize = (
+        price: number,
+        seed: number | undefined,
+        band: PriceBounds | undefined
+    ): number => {
+        const limited = band ? clampToBand(price, band) : price;
+        const constrained = applyConstraints(limited, constraints, createAuxiliaryRandom(seed));
+        return applyFormatters(constrained, formatters, intersectBounds(fixedBounds, band));
+    };
 
     return {
-        startPrice: () => finalize(options.startPrice, options.seed),
+        first: () => {
+            const price = finalize(options.startPrice, options.seed, undefined);
+            limit?.start(price, clock.dayAt(0));
+            return { price, timestamp: clock.timestampAt(0) };
+        },
 
-        nextPrice: (currentPrice, tick) => {
+        next: (currentPrice, tick) => {
             const tickSeed = options.seed !== undefined ? options.seed + tick : undefined;
+            const band = limit?.bandAt(clock.dayAt(tick), currentPrice);
             const raw = model.step(currentPrice, options, {
                 dt,
                 random: createTickRandom(tickSeed)
             });
-            return finalize(raw, tickSeed);
+            return { price: finalize(raw, tickSeed, band), timestamp: clock.timestampAt(tick) };
         }
     };
 }

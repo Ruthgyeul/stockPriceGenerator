@@ -22,7 +22,7 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
         const resolved = resolveOptions(options);
         this.options = options;
         this.engine = createPriceEngine(resolved);
-        this.currentPrice = this.engine.startPrice();
+        this.currentPrice = this.engine.first().price;
         this.previousPrice = null;
         this.interval = resolved.interval;
         this.timer = null;
@@ -33,7 +33,7 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
         // Advance the seed every tick; otherwise a fixed seed would make every
         // continuous tick resolve to the exact same "random" draw forever.
         this.tick += 1;
-        return this.engine.nextPrice(this.currentPrice, this.tick);
+        return this.engine.next(this.currentPrice, this.tick).price;
     }
 
     // Ticks are chained with setTimeout instead of setInterval so a slow onPrice never

@@ -96,18 +96,3 @@ export function createCalendar(config: CalendarConfig): TradingCalendar {
         next: (timestamp) => zone.fromLocal(addLocalDays(zone.toLocal(timestamp), daysPerStep))
     };
 }
-
-/** Generates `count` timestamps (epoch milliseconds) starting at `start`. */
-export function generateTimestamps(
-    calendar: TradingCalendar,
-    start: number,
-    count: number
-): number[] {
-    const timestamps: number[] = [];
-    let current = calendar.first(start);
-    for (let i = 0; i < count; i++) {
-        timestamps.push(current);
-        current = calendar.next(current);
-    }
-    return timestamps;
-}
