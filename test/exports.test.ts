@@ -11,6 +11,10 @@ describe('package entry', () => {
             'getContStockPrices',
             'getStockPrices',
             'iteratePrices',
+            'logReturns',
+            'maxDrawdown',
+            'realizedVolatility',
+            'simpleReturns',
             'streamPrices'
         ]);
     });

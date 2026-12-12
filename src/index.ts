@@ -7,3 +7,5 @@ export { createPriceStream } from './streams/readable';
 export { StockPriceOptionsError } from './core/errors';
 export type { StockPriceOptionsErrorCode } from './core/errors';
 export * from './types';
+export { logReturns, maxDrawdown, realizedVolatility, simpleReturns } from './stats/stats';
+export type { MaxDrawdown } from './stats/stats';
