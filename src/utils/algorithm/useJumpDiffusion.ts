@@ -3,6 +3,8 @@ import { auxiliaryRandom, seededRandom } from '../seed';
 import { minMaxCheck } from '../minMaxCheck';
 import { killStock } from '../killStock';
 import { outputType } from '../outputType';
+import { STEP_IN_YEARS } from '../../core/constants';
+import { DEFAULTS } from '../../core/defaults';
 
 // Merton jump-diffusion: standard GBM diffusion plus an occasional Poisson-driven jump,
 // so the series can spike/crash instead of only ever drifting smoothly like GBM.
@@ -15,11 +17,11 @@ export function JumpDiffusion({
     max = 0,
     delisting = false,
     dataType = 'float',
-    jumpIntensity = 1,
-    jumpMean = 0,
-    jumpVolatility = 0.1
+    jumpIntensity = DEFAULTS.jumpIntensity,
+    jumpMean = DEFAULTS.jumpMean,
+    jumpVolatility = DEFAULTS.jumpVolatility
 }: AlgorithmParams): number {
-    const dt = 1 / 365;
+    const dt = STEP_IN_YEARS;
 
     const u1 = seededRandom(seed);
     const u2 = seededRandom(seed !== undefined ? seed + 1 : undefined); // ensure different seed

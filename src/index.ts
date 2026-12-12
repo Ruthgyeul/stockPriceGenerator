@@ -5,6 +5,7 @@ import { minMaxCheck } from './utils/minMaxCheck';
 import { killStock } from './utils/killStock';
 import { auxiliaryRandom } from './utils/seed';
 import { applyStep } from './utils/applyStep';
+import { DEFAULTS } from './core/defaults';
 import { validateOptions } from './utils/validateOptions';
 import { outputType } from './utils/outputType';
 
@@ -120,20 +121,20 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
         validateOptions(options);
 
         this.options = {
-            volatility: 0.1,
-            drift: 0.05,
-            algorithm: 'RandomWalk',
-            interval: 60000,
+            volatility: DEFAULTS.volatility,
+            drift: DEFAULTS.drift,
+            algorithm: DEFAULTS.algorithm,
+            interval: DEFAULTS.interval,
             ...options
         };
 
         const {
             startPrice,
             seed,
-            min = 0,
-            max = 0,
-            delisting = false,
-            dataType = 'float',
+            min = DEFAULTS.min,
+            max = DEFAULTS.max,
+            delisting = DEFAULTS.delisting,
+            dataType = DEFAULTS.dataType,
             step
         } = this.options;
         this.currentPrice = computeStartPrice({
@@ -146,22 +147,22 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
             step
         });
         this.previousPrice = null;
-        this.interval = this.options.interval || 60000;
+        this.interval = this.options.interval || DEFAULTS.interval;
         this.timer = null;
         this.tick = 0;
     }
 
     generateNextPrice(): number {
         const {
-            volatility = 0.1,
-            drift = 0.05,
-            algorithm = 'RandomWalk',
+            volatility = DEFAULTS.volatility,
+            drift = DEFAULTS.drift,
+            algorithm = DEFAULTS.algorithm,
             seed,
             step,
-            min = 0,
-            max = 0,
-            delisting = false,
-            dataType = 'float',
+            min = DEFAULTS.min,
+            max = DEFAULTS.max,
+            delisting = DEFAULTS.delisting,
+            dataType = DEFAULTS.dataType,
             longTermMean,
             reversionSpeed,
             jumpIntensity,
@@ -306,15 +307,15 @@ export function getStockPrices(options: StockPriceOptions): StockPriceResult {
 
     const {
         startPrice,
-        length = 100,
-        volatility = 0.1,
-        drift = 0.05,
-        algorithm = 'RandomWalk',
+        length = DEFAULTS.length,
+        volatility = DEFAULTS.volatility,
+        drift = DEFAULTS.drift,
+        algorithm = DEFAULTS.algorithm,
         seed,
-        min = 0,
-        max = 0,
-        delisting = false,
-        dataType = 'float',
+        min = DEFAULTS.min,
+        max = DEFAULTS.max,
+        delisting = DEFAULTS.delisting,
+        dataType = DEFAULTS.dataType,
         step,
         longTermMean,
         reversionSpeed,

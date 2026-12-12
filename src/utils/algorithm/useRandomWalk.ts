@@ -3,6 +3,7 @@ import { auxiliaryRandom, seededRandom } from '../seed';
 import { minMaxCheck } from '../minMaxCheck';
 import { killStock } from '../killStock';
 import { outputType } from '../outputType';
+import { STEP_IN_YEARS } from '../../core/constants';
 
 export function RandomWalk({
     currentPrice,
@@ -16,7 +17,7 @@ export function RandomWalk({
 }: AlgorithmParams): number {
     const random = seededRandom(seed);
     const epsilon = (random - 0.5) * 2; // scale to [-1, 1]
-    const dt = 1 / 365;
+    const dt = STEP_IN_YEARS;
 
     const driftTerm = (drift - 0.5 * volatility ** 2) * dt;
     const diffusionTerm = volatility * Math.sqrt(dt) * epsilon;

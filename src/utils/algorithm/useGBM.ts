@@ -3,6 +3,7 @@ import { auxiliaryRandom, seededRandom } from '../seed';
 import { minMaxCheck } from '../minMaxCheck';
 import { killStock } from '../killStock';
 import { outputType } from '../outputType';
+import { STEP_IN_YEARS } from '../../core/constants';
 
 export function GBM({
     currentPrice,
@@ -14,7 +15,7 @@ export function GBM({
     delisting = false,
     dataType = 'float'
 }: AlgorithmParams): number {
-    const dt = 1 / 365;
+    const dt = STEP_IN_YEARS;
 
     const u1 = seededRandom(seed);
     const u2 = seededRandom(seed !== undefined ? seed + 1 : undefined); // ensure different seed

@@ -3,6 +3,8 @@ import { auxiliaryRandom, seededRandom } from '../seed';
 import { minMaxCheck } from '../minMaxCheck';
 import { killStock } from '../killStock';
 import { outputType } from '../outputType';
+import { STEP_IN_YEARS } from '../../core/constants';
+import { DEFAULTS } from '../../core/defaults';
 
 // Ornstein-Uhlenbeck applied to log-price: dX = reversionSpeed * (ln(longTermMean) - X) * dt + volatility * sqrt(dt) * dW,
 // then nextPrice = exp(X + dX). Working in log-space keeps volatility/reversionSpeed on the same relative
@@ -11,14 +13,14 @@ export function OU({
     currentPrice,
     volatility,
     longTermMean,
-    reversionSpeed = 0.15,
+    reversionSpeed = DEFAULTS.reversionSpeed,
     seed,
     min = 0,
     max = 0,
     delisting = false,
     dataType = 'float'
 }: AlgorithmParams): number {
-    const dt = 1 / 365;
+    const dt = STEP_IN_YEARS;
     const mu = Math.max(longTermMean ?? currentPrice, Number.EPSILON);
 
     const u1 = seededRandom(seed);
