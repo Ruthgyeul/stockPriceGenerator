@@ -2,6 +2,8 @@
 
 Generates synthetic stock price series from stochastic price models. Use it to feed charts, tests, demos, backtests, and simulations with realistic-looking data, including OHLCV candles on a real trading calendar, without a market data source.
 
+Try it in the browser on the [demo page](https://ruthgyeul.github.io/stockPriceGenerator/).
+
 ## Contents
 
 - [Features](#features)
@@ -11,6 +13,7 @@ Generates synthetic stock price series from stochastic price models. Use it to f
 - [Core concepts](#core-concepts)
 - [API reference](#api-reference)
 - [Algorithms](#algorithms)
+- [Integrations](#integrations)
 - [Recipes](#recipes)
 - [Compatibility and policies](#compatibility-and-policies)
 - [Contributing](#contributing)
@@ -28,6 +31,7 @@ Generates synthetic stock price series from stochastic price models. Use it to f
 - Price bounds (`min` / `max`), delisting, a fixed end price, and precise output rounding
 - Reproducible output with a `seed`, and typed option errors
 - Analysis helpers: simple and log returns, realized volatility, and maximum drawdown
+- Integrations: lightweight-charts and ApexCharts adapters, a mock price server with server-sent events and WebSocket, a command-line tool, and a React hook
 - ES modules, CommonJS, and bundled TypeScript types, with no runtime dependencies
 
 ## Requirements
@@ -387,6 +391,140 @@ import type { Candle, StockPriceOptions } from 'stockprice-generator';
 
 `GARCH` updates the variance after every step as `σ²ₜ₊₁ = (1 − α − β)·volatility² + α·σ²ₜ·z²ₜ + β·σ²ₜ`, so a large move raises the volatility of the next steps and it decays back to `volatility` over time. A function passed as `algorithm` acts as a [custom model](#custom-models).
 
+## Integrations
+
+Each integration is a separate entry point, so code that does not import it never loads it.
+
+| Import path                     | Contents                              | Needs                       |
+| ------------------------------- | ------------------------------------- | --------------------------- |
+| `stockprice-generator`          | Generators, streams, analysis helpers | nothing                     |
+| `stockprice-generator/adapters` | Chart library adapters                | nothing                     |
+| `stockprice-generator/server`   | Mock price server and SSE responses   | Node.js; `ws` for WebSocket |
+| `stockprice-generator/react`    | `useStockPrice` hook                  | `react` 18 or later         |
+| `stockprice-generator` (CLI)    | `generate` and `serve` commands       | Node.js                     |
+
+### Chart adapters
+
+The adapters turn results, candles, and ticks into the shapes chart libraries expect, without depending on them:
+
+| Function                                    | Output                                                                       |
+| ------------------------------------------- | ---------------------------------------------------------------------------- |
+| `toLightweightLineData(result)`             | lightweight-charts line data `{ time, value }[]`                             |
+| `toLightweightLinePoint(tick)`              | one line point for `series.update` while streaming                           |
+| `toLightweightCandleData(candles)`          | lightweight-charts candlestick data `{ time, open, high, low, close }[]`     |
+| `toLightweightVolumeData(candles, colors?)` | lightweight-charts histogram data, colored by direction when `colors` is set |
+| `toApexLineSeries(result, name?)`           | ApexCharts series `{ name, data: { x, y }[] }`                               |
+| `toApexCandleSeries(candles, name?)`        | ApexCharts candlestick series `{ name, data: { x, y: [o, h, l, c] }[] }`     |
+
+lightweight-charts `time` is in UTC seconds and ApexCharts `x` in epoch milliseconds when the data has timestamps (set `startDate`); without timestamps both use the index. In TypeScript, pass lightweight-charts' `UTCTimestamp` type so its series accept the data without casts:
+
+```typescript
+import { createChart, CandlestickSeries, type UTCTimestamp } from 'lightweight-charts';
+import { getCandles } from 'stockprice-generator';
+import { toLightweightCandleData } from 'stockprice-generator/adapters';
+
+const { candles } = getCandles({ startPrice: 100, length: 200, startDate: '2026-01-05' });
+createChart(container)
+  .addSeries(CandlestickSeries)
+  .setData(toLightweightCandleData<UTCTimestamp>(candles));
+```
+
+### Mock price server
+
+`createMockPriceServer` serves simulated symbols over HTTP, for front-end development and end-to-end tests without a market data feed. Every client of a symbol sees the same ticks.
+
+```javascript
+import { createMockPriceServer } from 'stockprice-generator/server';
+
+const server = createMockPriceServer({
+  symbols: {
+    ACME: { startPrice: 100, interval: 1000, algorithm: 'GBM' },
+    BETA: { startPrice: 50, interval: 500, scenario: 'volatile' }
+  },
+  cors: 'http://localhost:5173'
+});
+const url = await server.listen(); // http://127.0.0.1:3030
+
+// Later
+await server.close();
+```
+
+| Endpoint                                 | Response                                                                   |
+| ---------------------------------------- | -------------------------------------------------------------------------- |
+| `GET /symbols`                           | Every symbol's latest tick                                                 |
+| `GET /symbols/:symbol`                   | The symbol's latest tick                                                   |
+| `GET /symbols/:symbol/history?limit=100` | Recent ticks, oldest first                                                 |
+| `GET /symbols/:symbol/stream`            | Server-sent `tick` events, starting with the latest tick                   |
+| `/symbols/:symbol/ws`                    | WebSocket messages `{ "type": "tick", "data": … }`, with `websocket: true` |
+
+JSON responses are `{ "success": true, "data": … }` or `{ "success": false, "error": "…" }`, and every tick carries its `symbol`. In the browser, ``new EventSource(`${url}/symbols/ACME/stream`)`` receives the events.
+
+| Option              | Default         | Description                                                             |
+| ------------------- | --------------- | ----------------------------------------------------------------------- |
+| `symbols`           | (required)      | Stream options per symbol; names use letters, digits, `.`, `_`, and `-` |
+| `host`              | `'127.0.0.1'`   | Interface to listen on; local connections only by default               |
+| `port`              | `3030`          | Port to listen on; `0` picks a free port                                |
+| `cors`              | `false`         | `true` allows any origin, a string allows that origin                   |
+| `maxClients`        | `100`           | Streaming clients (SSE and WebSocket) at once; more get 503             |
+| `historyLength`     | `1000`          | Ticks kept per symbol                                                   |
+| `heartbeatInterval` | `15000`         | Milliseconds between keep-alive comments on SSE streams                 |
+| `websocket`         | `false`         | Also serve WebSocket; install the optional `ws` package first           |
+| `onError`           | `console.error` | Called when producing a tick fails                                      |
+
+For runtimes with the Fetch API, such as Next.js route handlers, Bun, Deno, or Cloudflare Workers, `createSseResponse(options)` returns a `Response` that streams one price series as server-sent events and stops when the client disconnects:
+
+```typescript
+// app/api/price/route.ts
+import { createSseResponse } from 'stockprice-generator/server';
+
+export function GET() {
+  return createSseResponse({ startPrice: 100, interval: 1000 });
+}
+```
+
+### Command line
+
+The package installs a `stockprice-generator` command:
+
+```bash
+# 30 daily KRX candles as CSV
+npx stockprice-generator generate --start-price 72000 --length 30 --candles \
+  --start-date 2026-01-05 --tick-size KRX --seed 1 --format csv > candles.csv
+
+# A mock server with two symbols, stopped with Ctrl+C
+npx stockprice-generator serve --symbol ACME=100 --symbol BETA=50 --interval 500 --cors
+```
+
+`generate` prints a series, or candles with `--candles`, as `json` (the same shape as `getStockPrices` and `getCandles`), `ndjson` (one price or candle per line), or `csv` (with ISO dates when `--start-date` is set). `serve` runs the mock price server; with `--seed`, each symbol gets its own seed. Both take the model and market options as kebab-case flags (`--algorithm`, `--volatility`, `--drift`, `--seed`, `--scenario`, `--tick-size`, `--timeframe`, and more); run `stockprice-generator <command> --help` for the full list. Invalid options exit with code 2 and a message.
+
+### React hook
+
+`useStockPrice` streams prices into a component, and stops its timer when the component unmounts:
+
+```tsx
+import { useStockPrice } from 'stockprice-generator/react';
+
+function Ticker() {
+  const { price, tick, history, status, pause, resume } = useStockPrice({
+    startPrice: 100,
+    interval: 1000,
+    historyLength: 60
+  });
+
+  return (
+    <button onClick={status === 'running' ? pause : resume}>
+      {price.toFixed(2)} ({tick.changePercent.toFixed(2)}%)
+    </button>
+  );
+}
+```
+
+It returns `price`, `previousPrice`, the latest `tick`, the recent `history` (up to `historyLength`, default 100), `status` (`'idle'`, `'running'`, `'paused'`, or `'stopped'`), and `start`, `pause`, `resume`, `stop`, and `reset`. Options are read on mount; call `reset` to start over with the current options, or change the component's `key`. With `autoStart: false` the series waits for `start`. The entry is marked `'use client'` for frameworks with server components.
+
+### Demo page
+
+The [demo page](https://ruthgyeul.github.io/stockPriceGenerator/) generates candles and live ticks with any model, shows return, realized volatility, and drawdown, and prints the call that reproduces the chart. Its source is in [`demo/`](./demo); run it locally with `npm run demo:serve`.
+
 ## Recipes
 
 Runnable scripts live in [`examples/`](./examples): [`series.mjs`](./examples/series.mjs), [`commonjs.cjs`](./examples/commonjs.cjs), [`continuous.mjs`](./examples/continuous.mjs), [`constraints.mjs`](./examples/constraints.mjs), [`models.mjs`](./examples/models.mjs), [`candles.mjs`](./examples/candles.mjs), [`calendar.mjs`](./examples/calendar.mjs), and [`streams.mjs`](./examples/streams.mjs). Build the package with `npm run build`, then run one with `node examples/<name>`.
@@ -514,25 +652,21 @@ const result = getStockPrices({
 ### Serving a price stream
 
 ```javascript
-import { createPriceStream } from 'stockprice-generator';
+import { createSseResponse } from 'stockprice-generator/server';
 
-// A fetch-style handler that streams one JSON line per second
+// A fetch-style handler that streams server-sent events, one tick per second
 export function handler() {
-  const lines = createPriceStream({ startPrice: 10000, interval: 1000 })
-    .pipeThrough(
-      new TransformStream({
-        transform: (tick, controller) => controller.enqueue(`${JSON.stringify(tick)}\n`)
-      })
-    )
-    .pipeThrough(new TextEncoderStream());
-  return new Response(lines, { headers: { 'content-type': 'application/x-ndjson' } });
+  return createSseResponse({ startPrice: 10000, interval: 1000 });
 }
 ```
+
+For other formats, pipe `createPriceStream` through your own `TransformStream`.
 
 ## Compatibility and policies
 
 - **Module formats**: the package ships CommonJS and ES module builds with matching type declarations.
-- **Dependencies**: the package has no runtime dependencies; time zones use the built-in `Intl` API and streams use the built-in web streams.
+- **Dependencies**: the package has no runtime dependencies; time zones use the built-in `Intl` API and streams use the built-in web streams. `react` (for `/react`) and `ws` (for the server's WebSocket transport) are optional peer dependencies, needed only by those features.
+- **Environments**: the main entry, `/adapters`, and `/react` run in browsers and other JavaScript runtimes; `/server` and the command line need Node.js.
 - **Node.js support**: active and maintenance LTS releases are supported; support for a release ends with its end of life.
 - **Seed stability**: within a major version, the same seed and options produce the same series. A major release may change seeded output, and the change is listed in the release notes.
 - **Versioning**: the package follows semantic versioning. Releases and the changelog are generated from conventional commit messages.
