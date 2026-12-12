@@ -24,9 +24,11 @@ export interface PriceEngine {
     first(): PricePoint;
     /**
      * The point after `currentPrice`. `tick` is the 1-based index of the price being
-     * generated and advances the seed; ticks must be generated in order.
+     * generated and advances the seed. `period` is the calendar step the price belongs
+     * to (its timestamp and trading day); it defaults to `tick` and differs only when
+     * several ticks make up one period, as in a candle. Both must not decrease.
      */
-    next(currentPrice: number, tick: number): PricePoint;
+    next(currentPrice: number, tick: number, period?: number): PricePoint;
 }
 
 export function createPriceEngine(options: ResolvedOptions): PriceEngine {
@@ -59,14 +61,14 @@ export function createPriceEngine(options: ResolvedOptions): PriceEngine {
             return { price, timestamp: clock.timestampAt(0) };
         },
 
-        next: (currentPrice, tick) => {
+        next: (currentPrice, tick, period = tick) => {
             const tickSeed = options.seed !== undefined ? options.seed + tick : undefined;
-            const band = limit?.bandAt(clock.dayAt(tick), currentPrice);
+            const band = limit?.bandAt(clock.dayAt(period), currentPrice);
             const raw = model.step(currentPrice, options, {
                 dt,
                 random: createTickRandom(tickSeed)
             });
-            return { price: finalize(raw, tickSeed, band), timestamp: clock.timestampAt(tick) };
+            return { price: finalize(raw, tickSeed, band), timestamp: clock.timestampAt(period) };
         }
     };
 }

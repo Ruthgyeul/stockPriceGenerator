@@ -6,6 +6,7 @@ describe('package entry', () => {
     test('exposes the public functions', () => {
         expect(Object.keys(pkg).sort()).toEqual([
             'StockPriceOptionsError',
+            'getCandles',
             'getContStockPrices',
             'getStockPrices'
         ]);

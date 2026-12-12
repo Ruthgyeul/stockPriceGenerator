@@ -5,6 +5,7 @@ import type { DataType } from '../types';
 // the array and continuous generators cannot disagree.
 export const DEFAULTS = {
     length: 100,
+    subSteps: 20,
     volatility: 0.1,
     drift: 0.05,
     algorithm: 'RandomWalk' as Algorithm,
