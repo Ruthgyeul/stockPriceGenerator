@@ -1,10 +1,16 @@
 name: Node.js Test CI
 
 on:
+  push:
+    branches:
+      - main
   pull_request:
     branches:
       - main
       - develop
+
+permissions:
+  contents: read
 
 jobs:
   Build-Test:
@@ -14,18 +20,35 @@ jobs:
         node-version: [22.x, 24.x]
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Use Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
 
       - name: Install dependencies
         run: npm ci
 
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
+
       - name: Run Build
         run: npm run build
 
+      - name: Check package exports
+        run: npm run check:package
+
       - name: Run Tests
-        run: npm run test
+        run: npm run test:coverage
+
+      - name: Run examples
+        # Examples import the package by name, so they run against the built entry points.
+        timeout-minutes: 2
+        run: for example in examples/*.mjs examples/*.cjs; do node "$example"; done

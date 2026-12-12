@@ -1,4 +1,6 @@
+import { describe, expect, test } from 'vitest';
 import { outputType } from '../src/utils/outputType';
+import { getContStockPrices, getStockPrices } from '../src';
 
 describe('outputType', () => {
     test('rounds to the nearest integer when dataType is "int"', () => {
@@ -15,5 +17,26 @@ describe('outputType', () => {
     test('always returns a number', () => {
         expect(typeof outputType(10.12345, 'float')).toBe('number');
         expect(typeof outputType(10.6, 'int')).toBe('number');
+    });
+});
+
+describe('start price formatting', () => {
+    const base = { startPrice: 10_123.456, length: 3, seed: 3 };
+
+    test('rounds the start price to cents for float output', () => {
+        expect(getStockPrices(base).data[0]).toBe(10_123.46);
+    });
+
+    test('rounds the start price to an integer for int output', () => {
+        expect(getStockPrices({ ...base, dataType: 'int' }).data[0]).toBe(10_123);
+    });
+
+    test('aligns the start price to the step', () => {
+        expect(getStockPrices({ ...base, step: 500 }).data[0]).toBe(10_000);
+    });
+
+    test('uses the same formatted start price in the continuous generator', () => {
+        const generator = getContStockPrices({ ...base, step: 500 });
+        expect(generator.getCurrentPrice()).toBe(10_000);
     });
 });

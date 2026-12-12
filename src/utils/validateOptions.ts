@@ -7,7 +7,12 @@ export interface ValidatableOptions {
     max?: number;
 }
 
-export function validateOptions({ startPrice, length, min = 0, max = 0 }: ValidatableOptions): void {
+export function validateOptions({
+    startPrice,
+    length,
+    min = 0,
+    max = 0
+}: ValidatableOptions): void {
     if (startPrice < 0) {
         throw new Error('startPrice must be a non-negative number');
     }

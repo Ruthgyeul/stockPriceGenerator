@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { getStockPrices, getContStockPrices, StockPriceOptions } from '../src';
 
 describe('Continuous generator - determinism and validation', () => {
@@ -10,24 +11,35 @@ describe('Continuous generator - determinism and validation', () => {
         seed: 777
     };
 
-    test('two independent continuous generators with the same seed produce the same price sequence', (done) => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    test('two independent continuous generators with the same seed produce the same price sequence', () => {
         const pricesA: number[] = [];
         const pricesB: number[] = [];
 
-        const generatorA = getContStockPrices({ ...baseOptions, onPrice: (p) => pricesA.push(p) });
-        const generatorB = getContStockPrices({ ...baseOptions, onPrice: (p) => pricesB.push(p) });
+        const generatorA = getContStockPrices({
+            ...baseOptions,
+            onPrice: (p) => pricesA.push(p)
+        });
+        const generatorB = getContStockPrices({
+            ...baseOptions,
+            onPrice: (p) => pricesB.push(p)
+        });
 
         generatorA.start();
         generatorB.start();
+        vi.advanceTimersByTime(200);
+        generatorA.stop();
+        generatorB.stop();
 
-        setTimeout(() => {
-            generatorA.stop();
-            generatorB.stop();
-
-            expect(pricesA.length).toBeGreaterThan(0);
-            expect(pricesA).toEqual(pricesB);
-            done();
-        }, 200);
+        expect(pricesA).toHaveLength(10);
+        expect(pricesA).toEqual(pricesB);
     });
 
     test('getStockPrices throws synchronously for negative volatility', () => {
@@ -36,8 +48,8 @@ describe('Continuous generator - determinism and validation', () => {
         );
     });
 
-    test('getContStockPrices reports the error via onError instead of throwing', (done) => {
-        const onError = jest.fn();
+    test('getContStockPrices reports the error via onError instead of throwing', () => {
+        const onError = vi.fn();
         const generator = getContStockPrices({
             ...baseOptions,
             volatility: -1,
@@ -45,37 +57,30 @@ describe('Continuous generator - determinism and validation', () => {
         });
 
         generator.start();
+        vi.advanceTimersByTime(100);
+        generator.stop();
 
-        setTimeout(() => {
-            generator.stop();
-            expect(onError).toHaveBeenCalledWith(expect.any(Error));
-            done();
-        }, 100);
+        expect(onError).toHaveBeenCalledWith(expect.any(Error));
     });
 
-    test('pause() stops ticking and continue() resumes it', (done) => {
-        const onPrice = jest.fn();
+    test('pause() stops ticking and continue() resumes it', () => {
+        const onPrice = vi.fn();
         const generator = getContStockPrices({ ...baseOptions, onPrice });
 
         generator.start();
+        vi.advanceTimersByTime(100);
+        generator.pause();
+        const callsAfterPause = onPrice.mock.calls.length;
+        expect(callsAfterPause).toBe(5);
 
-        setTimeout(() => {
-            generator.pause();
-            const callsAfterPause = onPrice.mock.calls.length;
-            expect(callsAfterPause).toBeGreaterThan(0);
+        // No ticks should happen while paused.
+        vi.advanceTimersByTime(100);
+        expect(onPrice).toHaveBeenCalledTimes(callsAfterPause);
 
-            setTimeout(() => {
-                // No ticks should have happened while paused
-                expect(onPrice.mock.calls.length).toBe(callsAfterPause);
-
-                generator.continue();
-                setTimeout(() => {
-                    generator.stop();
-                    expect(onPrice.mock.calls.length).toBeGreaterThan(callsAfterPause);
-                    done();
-                }, 100);
-            }, 100);
-        }, 100);
+        generator.continue();
+        vi.advanceTimersByTime(100);
+        generator.stop();
+        expect(onPrice.mock.calls.length).toBeGreaterThan(callsAfterPause);
     });
 
     test('continue() is a no-op while already running', () => {
@@ -85,10 +90,14 @@ describe('Continuous generator - determinism and validation', () => {
         generator.stop();
     });
 
-    test('does not schedule the next tick until a slow onPrice callback returns', (done) => {
+    test('does not schedule the next tick until a slow onPrice callback returns', () => {
+        // Only timers are faked: the callback below blocks on the real clock.
+        vi.useRealTimers();
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
         const tickTimestamps: number[] = [];
         const slowTickInterval = 30;
-        const onPriceDelay = 80; // longer than the interval, so overlap would show up as bunched-up timestamps
+        const onPriceDelay = 40; // longer than the interval, so overlap would show up as bunched-up timestamps
 
         const generator = getContStockPrices({
             ...baseOptions,
@@ -104,21 +113,15 @@ describe('Continuous generator - determinism and validation', () => {
         });
 
         generator.start();
+        vi.advanceTimersByTime(slowTickInterval * 3);
+        generator.stop();
 
-        setTimeout(() => {
-            generator.stop();
-
-            expect(tickTimestamps.length).toBeGreaterThanOrEqual(2);
-
-            for (let i = 1; i < tickTimestamps.length; i++) {
-                const gap = tickTimestamps[i] - tickTimestamps[i - 1];
-                // Each tick should wait for the previous onPrice to finish before the next
-                // interval starts counting down, so consecutive ticks can't land closer
-                // together than onPrice's own blocking time.
-                expect(gap).toBeGreaterThanOrEqual(onPriceDelay);
-            }
-
-            done();
-        }, onPriceDelay * 3 + 100);
+        expect(tickTimestamps.length).toBeGreaterThanOrEqual(2);
+        for (let i = 1; i < tickTimestamps.length; i++) {
+            const gap = tickTimestamps[i]! - tickTimestamps[i - 1]!;
+            // Each tick must wait for the previous onPrice to finish, so consecutive ticks
+            // can't land closer together than onPrice's own blocking time.
+            expect(gap).toBeGreaterThanOrEqual(onPriceDelay);
+        }
     });
 });

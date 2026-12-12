@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { getStockPrices, getContStockPrices, StockPriceOptions } from '../src';
 
 describe('previous price tracking', () => {
@@ -9,6 +10,10 @@ describe('previous price tracking', () => {
         interval: 20,
         seed: 777
     };
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
 
     test('getStockPrices omits previousPrice when only one price was generated', () => {
         const result = getStockPrices({ ...baseOptions, length: 1 });
@@ -25,21 +30,21 @@ describe('previous price tracking', () => {
         expect(generator.getPreviousPrice()).toBeNull();
     });
 
-    test('getPreviousPrice() reflects the price before the current one after ticking', (done) => {
+    test('getPreviousPrice() reflects the price before the current one after ticking', () => {
+        vi.useFakeTimers();
         const generator = getContStockPrices(baseOptions);
         const startPrice = generator.getCurrentPrice();
 
         generator.start();
+        vi.advanceTimersByTime(20);
+        generator.stop();
 
-        setTimeout(() => {
-            generator.stop();
-            expect(generator.getPreviousPrice()).toBe(startPrice);
-            expect(generator.getCurrentPrice()).not.toBe(startPrice);
-            done();
-        }, 30);
+        expect(generator.getPreviousPrice()).toBe(startPrice);
+        expect(generator.getCurrentPrice()).not.toBe(startPrice);
     });
 
-    test('onPrice receives (price, previousPrice), null on the first tick and populated afterwards', (done) => {
+    test('onPrice receives (price, previousPrice), the start price on the first tick and the prior price afterwards', () => {
+        vi.useFakeTimers();
         const calls: Array<[number, number | null]> = [];
         const generator = getContStockPrices({
             ...baseOptions,
@@ -48,13 +53,11 @@ describe('previous price tracking', () => {
         const startPrice = generator.getCurrentPrice();
 
         generator.start();
+        vi.advanceTimersByTime(60);
+        generator.stop();
 
-        setTimeout(() => {
-            generator.stop();
-            expect(calls.length).toBeGreaterThanOrEqual(2);
-            expect(calls[0][1]).toBe(startPrice);
-            expect(calls[1][1]).toBe(calls[0][0]);
-            done();
-        }, 60);
+        expect(calls).toHaveLength(3);
+        expect(calls[0]![1]).toBe(startPrice);
+        expect(calls[1]![1]).toBe(calls[0]![0]);
     });
 });

@@ -2,31 +2,43 @@
   "name": "stockprice-generator",
   "description": "A package for generating synthetic stock price data using various random algorithm models",
   "version": "1.0.0",
+  "type": "commonjs",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "require": "./dist/index.js",
-      "import": "./dist/index.mjs"
-    }
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    },
+    "./package.json": "./package.json"
   },
+  "sideEffects": false,
   "files": [
-    "dist",
-    "package.json",
-    "license",
-    "README.md"
+    "dist"
   ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "tsup",
-    "build:alt": "npm run build:cjs && npm run build:esm",
-    "build:cjs": "tsc -p tsconfig.cjs.json",
-    "build:esm": "tsc -p tsconfig.esm.json",
-    "build:test": "npm run build && jest",
-    "test": "jest",
-    "test:w": "jest --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "build:test": "npm run build && npm test",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "commitlint": "commitlint --from HEAD~1 --to HEAD",
-    "prepare": "npm run build"
+    "prepare": "npm run build",
+    "check:package": "attw --pack . && publint"
   },
   "repository": {
     "type": "git",
@@ -35,9 +47,9 @@
   "author": "Ruthgyeul (https://github.com/Ruthgyeul)",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/Ruthgyeul/stockPriceGenerator.git/issues"
+    "url": "https://github.com/Ruthgyeul/stockPriceGenerator/issues"
   },
-  "homepage": "https://github.com/Ruthgyeul/stockPriceGenerator.git#readme",
+  "homepage": "https://github.com/Ruthgyeul/stockPriceGenerator#readme",
   "keywords": [
     "random",
     "number",
@@ -52,16 +64,19 @@
     "finance"
   ],
   "devDependencies": {
-    "@commitlint/cli": "^21.2.0",
-    "@commitlint/config-conventional": "^21.2.0",
-    "@types/jest": "^30.0.0",
-    "@types/node": "^22.15.0",
-    "jest": "^30.4.2",
-    "ts-jest": "^29.4.11",
-    "tsup": "^8.5.1",
-    "typescript": "^5.9.3"
-  },
-  "overrides": {
-    "esbuild": "^0.28.1"
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "publint": "^0.3.25",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
   }
 }

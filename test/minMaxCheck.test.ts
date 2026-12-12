@@ -1,3 +1,4 @@
+import { describe, expect, test } from 'vitest';
 import { minMaxCheck } from '../src/utils/minMaxCheck';
 
 describe('minMaxCheck', () => {
@@ -42,5 +43,12 @@ describe('minMaxCheck', () => {
         const result = minMaxCheck(9000, 1_000_000, 100);
         expect(result).toBeGreaterThanOrEqual(9000);
         expect(result).toBeLessThanOrEqual(1_000_000);
+    });
+
+    test('takes the pullback fraction from the given random source', () => {
+        // A fraction of 0.5 pulls back 5% of the 2000 range: 12000 - 100 = 11900, clamped to 11000.
+        expect(minMaxCheck(9000, 11000, 12000, () => 0.5)).toBe(11000);
+        // 8950 + 0.5 * 0.1 * 2000 = 9050
+        expect(minMaxCheck(9000, 11000, 8950, () => 0.5)).toBe(9050);
     });
 });

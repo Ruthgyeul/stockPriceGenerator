@@ -1,6 +1,11 @@
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { getStockPrices, getContStockPrices, StockPriceOptions } from '../src';
 
 describe('GBM Algorithm - Stock Price Generator', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     const defaultOptions: StockPriceOptions = {
         startPrice: 10000,
         length: 10,
@@ -22,7 +27,8 @@ describe('GBM Algorithm - Stock Price Generator', () => {
         expect(result.data.length).toBe(defaultOptions.length);
     });
 
-    test('should support GBM algorithm with continuous generator', (done) => {
+    test('should support GBM algorithm with continuous generator', () => {
+        vi.useFakeTimers();
         const generator = getContStockPrices({
             ...defaultOptions,
             interval: 100
@@ -31,17 +37,16 @@ describe('GBM Algorithm - Stock Price Generator', () => {
         const initialPrice = generator.getCurrentPrice();
         generator.start();
 
-        setTimeout(() => {
-            const newPrice = generator.getCurrentPrice();
-            expect(typeof newPrice).toBe('number');
-            expect(newPrice).not.toBe(initialPrice);
-            generator.stop();
-            done();
-        }, 250);
+        vi.advanceTimersByTime(250);
+        const newPrice = generator.getCurrentPrice();
+        expect(typeof newPrice).toBe('number');
+        expect(newPrice).not.toBe(initialPrice);
+        generator.stop();
     });
 
-    test('should call onPrice using GBM algorithm', (done) => {
-        const onPrice = jest.fn();
+    test('should call onPrice using GBM algorithm', () => {
+        vi.useFakeTimers();
+        const onPrice = vi.fn();
         const generator = getContStockPrices({
             ...defaultOptions,
             interval: 100,
@@ -50,11 +55,9 @@ describe('GBM Algorithm - Stock Price Generator', () => {
 
         generator.start();
 
-        setTimeout(() => {
-            expect(onPrice).toHaveBeenCalled();
-            generator.stop();
-            done();
-        }, 250);
+        vi.advanceTimersByTime(250);
+        expect(onPrice).toHaveBeenCalled();
+        generator.stop();
     });
 
     test('should apply drift correctly', () => {
@@ -65,10 +68,12 @@ describe('GBM Algorithm - Stock Price Generator', () => {
             seed: 123
         });
 
-        const averageReturn = result.data.reduce((acc, val, i, arr) => {
-            if (i === 0) return 0;
-            return acc + Math.log(val / arr[i - 1]);
-        }, 0) / (result.data.length - 1);
+        const averageReturn =
+            result.data.reduce((acc, val, i, arr) => {
+                if (i === 0) return 0;
+                return acc + Math.log(val / arr[i - 1]!);
+            }, 0) /
+            (result.data.length - 1);
 
         expect(averageReturn).toBeGreaterThan(0);
     });
@@ -106,7 +111,7 @@ describe('GBM Algorithm - Stock Price Generator', () => {
             step: 100
         });
 
-        const allStepAligned = result.data.every(price => price % 100 === 0);
+        const allStepAligned = result.data.every((price) => price % 100 === 0);
         expect(allStepAligned).toBe(true);
     });
 
@@ -120,7 +125,7 @@ describe('GBM Algorithm - Stock Price Generator', () => {
             seed: 999
         });
 
-        const reachedZero = result.data.some(p => p <= 0);
+        const reachedZero = result.data.some((p) => p <= 0);
         expect(reachedZero).toBe(true);
     });
 
@@ -130,7 +135,7 @@ describe('GBM Algorithm - Stock Price Generator', () => {
             dataType: 'int'
         });
 
-        const allIntegers = result.data.every(price => Number.isInteger(price));
+        const allIntegers = result.data.every((price) => Number.isInteger(price));
         expect(allIntegers).toBe(true);
     });
 
@@ -149,10 +154,12 @@ describe('GBM Algorithm - Stock Price Generator', () => {
 
     test('should apply drift parameter correctly', () => {
         const result = getStockPrices({ ...defaultOptions, drift: 0.2, seed: 789 });
-        const avgReturn = result.data.reduce((acc, val, i, arr) => {
-            if (i === 0) return 0;
-            return acc + Math.log(val / arr[i - 1]);
-        }, 0) / (result.data.length - 1);
+        const avgReturn =
+            result.data.reduce((acc, val, i, arr) => {
+                if (i === 0) return 0;
+                return acc + Math.log(val / arr[i - 1]!);
+            }, 0) /
+            (result.data.length - 1);
         expect(avgReturn).toBeGreaterThan(0);
     });
 
@@ -175,13 +182,13 @@ describe('GBM Algorithm - Stock Price Generator', () => {
 
     test('should respect step size rounding', () => {
         const result = getStockPrices({ ...defaultOptions, step: 500 });
-        const aligned = result.data.every(p => p % 500 === 0);
+        const aligned = result.data.every((p) => p % 500 === 0);
         expect(aligned).toBe(true);
     });
 
     test('should output integers if dataType is int', () => {
         const result = getStockPrices({ ...defaultOptions, dataType: 'int' });
-        const allInts = result.data.every(p => Number.isInteger(p));
+        const allInts = result.data.every((p) => Number.isInteger(p));
         expect(allInts).toBe(true);
     });
 
@@ -191,30 +198,30 @@ describe('GBM Algorithm - Stock Price Generator', () => {
         expect(rw.data).not.toEqual(gbm.data);
     });
 
-    test('should respect interval in continuous generator', (done) => {
+    test('should respect interval in continuous generator', () => {
+        vi.useFakeTimers();
         const generator = getContStockPrices({
             ...defaultOptions,
             interval: 100,
-            onPrice: jest.fn()
+            onPrice: vi.fn()
         });
 
-        const spy = jest.spyOn(generator, 'getCurrentPrice');
+        const spy = vi.spyOn(generator, 'getCurrentPrice');
 
         generator.start();
 
-        setTimeout(() => {
-            generator.stop();
-            generator.getCurrentPrice();
-            expect(spy).toHaveBeenCalled();
-            done();
-        }, 250);
+        vi.advanceTimersByTime(250);
+        generator.stop();
+        generator.getCurrentPrice();
+        expect(spy).toHaveBeenCalled();
     });
 
-    test('should call onStart, onStop, onComplete, and onError callbacks', (done) => {
-        const onStart = jest.fn();
-        const onStop = jest.fn();
-        const onComplete = jest.fn();
-        const onError = jest.fn();
+    test('should call onStart, onStop, onComplete, and onError callbacks', () => {
+        vi.useFakeTimers();
+        const onStart = vi.fn();
+        const onStop = vi.fn();
+        const onComplete = vi.fn();
+        const onError = vi.fn();
 
         const generator = getContStockPrices({
             ...defaultOptions,
@@ -228,11 +235,9 @@ describe('GBM Algorithm - Stock Price Generator', () => {
         generator.start();
         expect(onStart).toHaveBeenCalled();
 
-        setTimeout(() => {
-            generator.stop();
-            expect(onStop).toHaveBeenCalled();
-            // Assuming onComplete and onError might not always be called, we don't enforce them
-            done();
-        }, 250);
+        vi.advanceTimersByTime(250);
+        generator.stop();
+        expect(onStop).toHaveBeenCalled();
+        // Assuming onComplete and onError might not always be called, we don't enforce them
     });
 });

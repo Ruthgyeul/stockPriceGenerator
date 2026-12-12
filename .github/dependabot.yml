@@ -1,0 +1,37 @@
+version: 2
+
+updates:
+  # Development dependencies (the package itself has no runtime dependencies).
+  # Commit messages must satisfy commitlint's lower-case type rule.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    ignore:
+      # Type definitions must match the oldest supported Node.js runtime (22).
+      - dependency-name: '@types/node'
+        update-types:
+          - version-update:semver-major
+    groups:
+      dev-dependencies:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      github-actions:
+        patterns:
+          - '*'

@@ -1,22 +1,25 @@
 ---
 name: Develop new feature
-about: Develop of the new feature
-title: 'Feat: {title}'
+about: Track development of a new feature
+title: 'feat: {title}'
 labels: enhancement
 assignees: Ruthgyeul
-
 ---
 
-# Describtion
-> Describe the feature you’re working on.
+## Description
 
-# Related Issue
+> Describe the feature you are working on and why it is needed.
+
+## Related Issue
+
 optional
 
-# To-Do
+## Plan
+
 - [ ] to-do
 - [ ] to-do
 - [ ] to-do
 
-# etc
+## Notes
+
 optional

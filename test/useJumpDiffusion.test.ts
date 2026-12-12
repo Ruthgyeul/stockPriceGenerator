@@ -1,6 +1,11 @@
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { getStockPrices, getContStockPrices, StockPriceOptions } from '../src';
 
 describe('JumpDiffusion Algorithm - Stock Price Generator', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     const defaultOptions: StockPriceOptions = {
         startPrice: 10000,
         length: 10,
@@ -49,7 +54,7 @@ describe('JumpDiffusion Algorithm - Stock Price Generator', () => {
         });
 
         const maxStep = (data: number[]) =>
-            Math.max(...data.slice(1).map((p, i) => Math.abs(Math.log(p / data[i]))));
+            Math.max(...data.slice(1).map((p, i) => Math.abs(Math.log(p / data[i]!))));
 
         expect(maxStep(jumpy.data)).toBeGreaterThan(maxStep(calm.data));
     });
@@ -69,7 +74,7 @@ describe('JumpDiffusion Algorithm - Stock Price Generator', () => {
 
     test('should round prices to integers if dataType is int', () => {
         const result = getStockPrices({ ...defaultOptions, dataType: 'int' });
-        expect(result.data.every(price => Number.isInteger(price))).toBe(true);
+        expect(result.data.every((price) => Number.isInteger(price))).toBe(true);
     });
 
     test('should apply delisting logic when price collapses', () => {
@@ -82,20 +87,19 @@ describe('JumpDiffusion Algorithm - Stock Price Generator', () => {
             seed: 999
         });
 
-        expect(result.data.some(p => p <= 0)).toBe(true);
+        expect(result.data.some((p) => p <= 0)).toBe(true);
     });
 
-    test('should support the JumpDiffusion algorithm with a continuous generator', (done) => {
+    test('should support the JumpDiffusion algorithm with a continuous generator', () => {
+        vi.useFakeTimers();
         const generator = getContStockPrices({ ...defaultOptions, interval: 100 });
         const initialPrice = generator.getCurrentPrice();
         generator.start();
 
-        setTimeout(() => {
-            const newPrice = generator.getCurrentPrice();
-            expect(typeof newPrice).toBe('number');
-            expect(newPrice).not.toBe(initialPrice);
-            generator.stop();
-            done();
-        }, 250);
+        vi.advanceTimersByTime(250);
+        const newPrice = generator.getCurrentPrice();
+        expect(typeof newPrice).toBe('number');
+        expect(newPrice).not.toBe(initialPrice);
+        generator.stop();
     });
 });
