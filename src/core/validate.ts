@@ -7,6 +7,7 @@ import { isDateInput, toEpochMs } from '../calendar/dateInput';
 import { isHolidayInput } from '../calendar/holidays';
 import { isValidTimeZone } from '../calendar/timeZone';
 import { isTradingHours } from '../calendar/session';
+import { isTickSizePreset, TICK_SIZE_PRESET_NAMES } from '../format/tickSize';
 
 // Option errors fail fast and synchronously, before any price is generated.
 
@@ -117,6 +118,20 @@ function checkCalendar(options: StockPriceOptions): void {
     }
 }
 
+function checkTickSize(options: StockPriceOptions): void {
+    const tickSize: unknown = options.tickSize;
+    if (tickSize === undefined || typeof tickSize === 'function') return;
+    const validNumber = typeof tickSize === 'number' && Number.isFinite(tickSize) && tickSize > 0;
+    if (!validNumber && !isTickSizePreset(tickSize)) {
+        const presets = TICK_SIZE_PRESET_NAMES.map((name) => `'${name}'`).join(', ');
+        fail(
+            'INVALID_VALUE',
+            'tickSize',
+            `tickSize must be a positive number, a function, or one of ${presets}`
+        );
+    }
+}
+
 /**
  * Validates options before they are resolved.
  *
@@ -181,6 +196,7 @@ export function validateOptions(options: StockPriceOptions): void {
     checkOneOf('timeframe', options.timeframe, TIMEFRAME_NAMES, isTimeframe);
     checkDate('startDate', options.startDate);
     checkCalendar(options);
+    checkTickSize(options);
     checkOneOf('dataType', options.dataType, DATA_TYPES, (value) =>
         DATA_TYPES.some((type) => type === value)
     );
@@ -188,6 +204,10 @@ export function validateOptions(options: StockPriceOptions): void {
 
     if (options.dataType === 'int' && options.decimals !== undefined && options.decimals > 0) {
         fail('CONFLICTING_OPTIONS', 'decimals', "decimals must be 0 when dataType is 'int'");
+    }
+
+    if (options.tickSize !== undefined && options.step !== undefined && options.step > 0) {
+        fail('CONFLICTING_OPTIONS', 'tickSize', 'tickSize cannot be combined with step');
     }
 
     // max: 0 means "no upper bound", so only a positive max can conflict with min.

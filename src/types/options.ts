@@ -1,7 +1,11 @@
 import type { Algorithm } from '../models/registry';
 import type { Timeframe } from '../calendar/timeframe';
+import type { TickSizeFunction, TickSizePreset } from '../format/tickSize';
 
-export type { Algorithm, Timeframe };
+export type { Algorithm, TickSizeFunction, TickSizePreset, Timeframe };
+
+/** A fixed tick, an exchange preset, or a function returning the tick at a price. */
+export type TickSize = number | TickSizePreset | TickSizeFunction;
 
 /** A point in time: a Date, epoch milliseconds, or a string `Date` can parse. */
 export type DateInput = Date | number | string;
@@ -121,6 +125,12 @@ export interface StockPriceOptions {
     delistingThreshold?: number;
     /** Round every price, including the start price, to a multiple of this value. */
     step?: number;
+    /**
+     * Rounds every price to the exchange tick that applies at that price: a fixed
+     * number, `'KRX'` for Korea Exchange tick tiers, or a function of the price. Cannot
+     * be combined with `step`.
+     */
+    tickSize?: TickSize;
     /**
      * Numeric format of the output.
      * @defaultValue 'float'

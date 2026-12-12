@@ -3,6 +3,9 @@ export type {
     DataType,
     DateInput,
     StockPriceOptions,
+    TickSize,
+    TickSizeFunction,
+    TickSizePreset,
     Timeframe,
     TradingHours
 } from './options';

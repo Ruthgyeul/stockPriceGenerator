@@ -10,6 +10,8 @@ import { createZone, UTC } from '../calendar/timeZone';
 import { toHolidaySet } from '../calendar/holidays';
 import { parseSession } from '../calendar/session';
 import type { Session } from '../calendar/session';
+import { toTickSizeFunction } from '../format/tickSize';
+import type { TickSizeFunction } from '../format/tickSize';
 
 /**
  * Options with every default applied. The engine only ever reads resolved options,
@@ -40,6 +42,8 @@ export interface ResolvedOptions {
     /** Decimal places of the output, derived from dataType when not set. */
     decimals: number;
     step: number | undefined;
+    /** Tick size at a price, or undefined when prices are not rounded to ticks. */
+    tickSize: TickSizeFunction | undefined;
     longTermMean: number;
     reversionSpeed: number;
     jumpIntensity: number;
@@ -75,6 +79,7 @@ export function resolveOptions(options: StockPriceOptions): ResolvedOptions {
         dataType: options.dataType ?? DEFAULTS.dataType,
         decimals: options.decimals ?? decimalsForDataType(options.dataType ?? DEFAULTS.dataType),
         step: options.step,
+        tickSize: options.tickSize === undefined ? undefined : toTickSizeFunction(options.tickSize),
         longTermMean: options.longTermMean ?? options.startPrice,
         reversionSpeed: options.reversionSpeed ?? DEFAULTS.reversionSpeed,
         jumpIntensity: options.jumpIntensity ?? DEFAULTS.jumpIntensity,
