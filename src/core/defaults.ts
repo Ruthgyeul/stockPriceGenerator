@@ -11,6 +11,7 @@ export const DEFAULTS = {
     min: 0,
     max: 0,
     delisting: false,
+    skipWeekends: false,
     dataType: 'float' as DataType,
     interval: 60_000,
     reversionSpeed: 0.15,

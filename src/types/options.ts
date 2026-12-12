@@ -56,6 +56,23 @@ export interface StockPriceOptions {
      */
     timeframe?: Timeframe;
     /**
+     * Skips Saturdays and Sundays in the timestamps. With no explicit `stepsPerYear`,
+     * a year then counts only weekdays (about 261 daily steps).
+     * @defaultValue false
+     */
+    skipWeekends?: boolean;
+    /**
+     * Dates with no trading, skipped in the timestamps. Strings must be `YYYY-MM-DD`
+     * local dates; a Date or epoch milliseconds closes the local day it falls on.
+     */
+    holidays?: readonly DateInput[];
+    /**
+     * IANA time zone (for example `'Asia/Seoul'`) that weekends, holidays, and trading
+     * hours are read in.
+     * @defaultValue 'UTC'
+     */
+    timeZone?: string;
+    /**
      * Annualized volatility. Must be non-negative.
      * @defaultValue 0.1
      */

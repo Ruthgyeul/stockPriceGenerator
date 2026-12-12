@@ -6,6 +6,8 @@ import { toEpochMs } from '../calendar/dateInput';
 import { DEFAULT_TIMEFRAME } from '../calendar/timeframe';
 import type { Timeframe } from '../calendar/timeframe';
 import { deriveStepsPerYear } from '../calendar/stepsPerYear';
+import { createZone, UTC } from '../calendar/timeZone';
+import { toHolidaySet } from '../calendar/holidays';
 
 /**
  * Options with every default applied. The engine only ever reads resolved options,
@@ -16,6 +18,10 @@ export interface ResolvedOptions {
     length: number;
     stepsPerYear: number;
     timeframe: Timeframe;
+    timeZone: string;
+    skipWeekends: boolean;
+    /** Holidays as YYYY-MM-DD keys in `timeZone`. */
+    holidays: ReadonlySet<string>;
     /** Epoch milliseconds of the start price, or undefined when no timestamps are wanted. */
     startTime: number | undefined;
     volatility: number;
@@ -40,11 +46,16 @@ export interface ResolvedOptions {
 
 export function resolveOptions(options: StockPriceOptions): ResolvedOptions {
     const timeframe = options.timeframe ?? DEFAULT_TIMEFRAME;
+    const timeZone = options.timeZone ?? UTC;
+    const skipWeekends = options.skipWeekends ?? DEFAULTS.skipWeekends;
     return {
         startPrice: options.startPrice,
         length: options.length ?? DEFAULTS.length,
-        stepsPerYear: options.stepsPerYear ?? deriveStepsPerYear({ timeframe }),
+        stepsPerYear: options.stepsPerYear ?? deriveStepsPerYear({ timeframe, skipWeekends }),
         timeframe,
+        timeZone,
+        skipWeekends,
+        holidays: toHolidaySet(options.holidays ?? [], createZone(timeZone)),
         startTime: options.startDate === undefined ? undefined : toEpochMs(options.startDate),
         volatility: options.volatility ?? DEFAULTS.volatility,
         drift: options.drift ?? DEFAULTS.drift,

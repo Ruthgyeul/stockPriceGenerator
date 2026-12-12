@@ -4,6 +4,8 @@ import { StockPriceOptionsError } from './errors';
 import { MAX_DECIMALS, MAX_LENGTH, MAX_TIMER_DELAY } from './constants';
 import { isTimeframe, TIMEFRAME_NAMES } from '../calendar/timeframe';
 import { isDateInput, toEpochMs } from '../calendar/dateInput';
+import { isHolidayInput } from '../calendar/holidays';
+import { isValidTimeZone } from '../calendar/timeZone';
 
 // Option errors fail fast and synchronously, before any price is generated.
 
@@ -25,6 +27,7 @@ interface NumberRule {
 }
 
 const DATA_TYPES = ['float', 'int'] as const;
+const BOOLEANS = ['delisting', 'skipWeekends'] as const;
 const CALLBACKS = ['onStart', 'onPrice', 'onStop', 'onComplete', 'onError'] as const;
 
 function fail(code: StockPriceOptionsError['code'], option: string, message: string): never {
@@ -66,8 +69,11 @@ function checkOneOf(
 }
 
 function checkTypes(options: StockPriceOptions): void {
-    if (options.delisting !== undefined && typeof options.delisting !== 'boolean') {
-        fail('INVALID_VALUE', 'delisting', 'delisting must be a boolean');
+    for (const name of BOOLEANS) {
+        const value: unknown = options[name];
+        if (value !== undefined && typeof value !== 'boolean') {
+            fail('INVALID_VALUE', name, `${name} must be a boolean`);
+        }
     }
     for (const name of CALLBACKS) {
         const callback: unknown = options[name];
@@ -84,6 +90,21 @@ function checkDate(name: 'startDate', value: unknown): void {
             'INVALID_VALUE',
             name,
             `${name} must be a valid Date, epoch milliseconds, or date string`
+        );
+    }
+}
+
+function checkCalendar(options: StockPriceOptions): void {
+    const timeZone: unknown = options.timeZone;
+    if (timeZone !== undefined && (typeof timeZone !== 'string' || !isValidTimeZone(timeZone))) {
+        fail('INVALID_VALUE', 'timeZone', 'timeZone must be an IANA time zone name');
+    }
+    const holidays: unknown = options.holidays;
+    if (holidays !== undefined && (!Array.isArray(holidays) || !holidays.every(isHolidayInput))) {
+        fail(
+            'INVALID_VALUE',
+            'holidays',
+            'holidays must be an array of YYYY-MM-DD strings, Dates, or epoch milliseconds'
         );
     }
 }
@@ -151,6 +172,7 @@ export function validateOptions(options: StockPriceOptions): void {
     checkOneOf('algorithm', options.algorithm, ALGORITHMS, isAlgorithm);
     checkOneOf('timeframe', options.timeframe, TIMEFRAME_NAMES, isTimeframe);
     checkDate('startDate', options.startDate);
+    checkCalendar(options);
     checkOneOf('dataType', options.dataType, DATA_TYPES, (value) =>
         DATA_TYPES.some((type) => type === value)
     );

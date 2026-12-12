@@ -66,9 +66,9 @@ describe('startDate and timeframe', () => {
 
 describe('deriveStepsPerYear', () => {
     it('gives 365 daily steps and 8760 hourly steps', () => {
-        expect(deriveStepsPerYear({ timeframe: '1d' })).toBe(365);
-        expect(deriveStepsPerYear({ timeframe: '1h' })).toBe(8760);
-        expect(deriveStepsPerYear({ timeframe: '1w' })).toBeCloseTo(365 / 7);
+        expect(deriveStepsPerYear({ timeframe: '1d', skipWeekends: false })).toBe(365);
+        expect(deriveStepsPerYear({ timeframe: '1h', skipWeekends: false })).toBe(8760);
+        expect(deriveStepsPerYear({ timeframe: '1w', skipWeekends: false })).toBeCloseTo(365 / 7);
     });
 
     it('scales per-step volatility with the timeframe', () => {
