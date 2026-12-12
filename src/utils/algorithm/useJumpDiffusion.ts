@@ -6,7 +6,7 @@ import { outputType } from '../outputType';
 
 // Merton jump-diffusion: standard GBM diffusion plus an occasional Poisson-driven jump,
 // so the series can spike/crash instead of only ever drifting smoothly like GBM.
-export function JumpDiffusion({ currentPrice, volatility = 0.1, drift = 0.05, seed, min = 0, max = 0, delisting = false, dataType = 'float', jumpIntensity = 1, jumpMean = 0, jumpVolatility = 0.1 }: AlgorithmParams): number {
+export function JumpDiffusion({ currentPrice, volatility, drift, seed, min = 0, max = 0, delisting = false, dataType = 'float', jumpIntensity = 1, jumpMean = 0, jumpVolatility = 0.1 }: AlgorithmParams): number {
     const dt = 1 / 365;
 
     const u1 = seededRandom(seed);

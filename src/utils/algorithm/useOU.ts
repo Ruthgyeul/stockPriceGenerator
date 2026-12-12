@@ -7,7 +7,7 @@ import { outputType } from '../outputType';
 // Ornstein-Uhlenbeck applied to log-price: dX = reversionSpeed * (ln(longTermMean) - X) * dt + volatility * sqrt(dt) * dW,
 // then nextPrice = exp(X + dX). Working in log-space keeps volatility/reversionSpeed on the same relative
 // scale as GBM/RandomWalk (instead of a fixed-dollar move) and keeps the price positive between ticks.
-export function OU({ currentPrice, volatility = 0.1, longTermMean, reversionSpeed = 0.15, seed, min = 0, max = 0, delisting = false, dataType = 'float' }: AlgorithmParams): number {
+export function OU({ currentPrice, volatility, longTermMean, reversionSpeed = 0.15, seed, min = 0, max = 0, delisting = false, dataType = 'float' }: AlgorithmParams): number {
     const dt = 1 / 365;
     const mu = Math.max(longTermMean ?? currentPrice, Number.EPSILON);
 
