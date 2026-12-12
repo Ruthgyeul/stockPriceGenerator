@@ -112,6 +112,7 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
     private timer: ReturnType<typeof setTimeout> | null; // Timer ID
     private readonly options: StockPriceOptions; // Options for the generator
     private tick: number; // Number of prices generated so far, used to advance the seed
+    private paused = false; // Started and then paused; stop() must still end the run
 
     constructor(options: StockPriceOptions) {
         validateOptions(options);
@@ -212,6 +213,7 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
 
     start(): void {
         if (this.timer) return;
+        this.paused = false;
         this.options.onStart?.();
         this.runTimer();
     }
@@ -220,20 +222,27 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
         if (this.timer) {
             clearTimeout(this.timer);
             this.timer = null;
+            this.paused = true;
         }
     }
 
     continue(): void {
+        this.paused = false;
         this.runTimer();
     }
 
+    // A paused generator is still an active run, so stopping it fires onStop and
+    // onComplete just like stopping a running one.
     stop(): void {
+        if (!this.timer && !this.paused) return;
+
         if (this.timer) {
             clearTimeout(this.timer);
             this.timer = null;
-            this.options.onStop?.();
-            this.options.onComplete?.();
         }
+        this.paused = false;
+        this.options.onStop?.();
+        this.options.onComplete?.();
     }
 
     getCurrentPrice(): number {
