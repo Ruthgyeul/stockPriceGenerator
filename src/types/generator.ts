@@ -1,8 +1,18 @@
+/**
+ * A price generator that produces one price every `interval` milliseconds, created by
+ * {@link getContStockPrices}.
+ */
 export interface StockPriceGenerator {
-    start: () => void; // Start generating stock prices
-    pause: () => void; // Pause generating stock prices
-    continue: () => void; // Continue generating stock prices
-    stop: () => void; // Stop generating stock prices
-    getCurrentPrice: () => number; // Get the current stock price
-    getPreviousPrice: () => number | null; // Get the price before the current one
+    /** Fires `onStart` and starts producing prices. Does nothing while running. */
+    start: () => void;
+    /** Stops producing prices until `continue()` is called. */
+    pause: () => void;
+    /** Resumes a paused generator. Does nothing unless the generator is paused. */
+    continue: () => void;
+    /** Ends a running or paused run and fires `onStop` and `onComplete`. */
+    stop: () => void;
+    /** The latest price; the start price before the first tick. */
+    getCurrentPrice: () => number;
+    /** The price before the latest one, or `null` before the first tick. */
+    getPreviousPrice: () => number | null;
 }

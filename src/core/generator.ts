@@ -145,6 +145,24 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
     }
 }
 
+/**
+ * Creates a generator that produces one price every `interval` milliseconds once
+ * started. With the same seed it emits the same prices as {@link getStockPrices}.
+ *
+ * @param options - Generator options; only `startPrice` is required.
+ * @returns A generator with start, pause, continue, and stop controls.
+ * @throws Error when `startPrice`, `length`, or `min`/`max` is invalid.
+ *
+ * @example
+ * ```ts
+ * const generator = getContStockPrices({
+ *     startPrice: 10000,
+ *     interval: 1000,
+ *     onPrice: (price) => console.log(price)
+ * });
+ * generator.start();
+ * ```
+ */
 export function getContStockPrices(options: StockPriceOptions): StockPriceGenerator {
     return new StockPriceGeneratorImpl(options);
 }

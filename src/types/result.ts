@@ -1,5 +1,9 @@
+/** Result of {@link getStockPrices}. */
 export interface StockPriceResult {
-    data: number[]; // Array of generated stock prices
-    price: number; // Current stock price
-    previousPrice?: number; // Price before the current one (undefined if only one price was generated)
+    /** Every generated price, starting with the start price. */
+    data: number[];
+    /** The last price of the series. */
+    price: number;
+    /** The price before the last one, or `undefined` when only one price was generated. */
+    previousPrice?: number;
 }

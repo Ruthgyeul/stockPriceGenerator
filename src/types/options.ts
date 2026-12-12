@@ -2,29 +2,123 @@ import type { Algorithm } from '../models/registry';
 
 export type { Algorithm };
 
+/**
+ * Numeric format of generated prices: `'float'` rounds to two decimals and `'int'`
+ * to whole numbers.
+ */
 export type DataType = 'float' | 'int';
 
+/**
+ * Options for {@link getStockPrices} and {@link getContStockPrices}.
+ *
+ * Rates are annualized and every generated step advances the model by one day of a
+ * 365-day year.
+ *
+ * @example
+ * ```ts
+ * const options: StockPriceOptions = {
+ *     startPrice: 10000,
+ *     length: 250,
+ *     algorithm: 'GBM',
+ *     volatility: 0.3,
+ *     seed: 42
+ * };
+ * ```
+ */
 export interface StockPriceOptions {
-    startPrice: number; // Initial stock price
-    length?: number; // Length of the generated data
-    volatility?: number; // Volatility of the stock price
-    drift?: number; // Drift of the stock price
-    seed?: number; // Seed for random number generation
-    min?: number; // Minimum stock price
-    max?: number; // Maximum stock price
-    delisting?: boolean; // Keep stock price to 0 if it reaches 0
-    step?: number; // Step size for the generated data
-    dataType?: DataType; // Type of data to generate (float or int)
-    algorithm?: Algorithm; // Algorithm to use for generating stock prices
-    longTermMean?: number; // OU only: level the price reverts toward (defaults to startPrice)
-    reversionSpeed?: number; // OU only: how fast the price pulls back toward longTermMean
-    jumpIntensity?: number; // JumpDiffusion only: expected number of jumps per year
-    jumpMean?: number; // JumpDiffusion only: mean log-size of a jump
-    jumpVolatility?: number; // JumpDiffusion only: volatility of the jump log-size
-    interval?: number; // Interval for generating stock prices (in milliseconds)
-    onStart?: () => void; // Callback for when the generator starts
-    onPrice?: (price: number, previousPrice: number | null) => void; // Callback for each generated price
-    onStop?: () => void; // Callback for when the generator stops
-    onComplete?: () => void; // Callback for when the generator completes
-    onError?: (error: Error) => void; // Callback for errors
+    /** First price of the series. Must be non-negative. */
+    startPrice: number;
+    /**
+     * Number of prices returned by {@link getStockPrices}, including the start price.
+     * @defaultValue 100
+     */
+    length?: number;
+    /**
+     * Annualized volatility. Must be non-negative.
+     * @defaultValue 0.1
+     */
+    volatility?: number;
+    /**
+     * Annualized drift (expected rate of change).
+     * @defaultValue 0.05
+     */
+    drift?: number;
+    /**
+     * Integer seed for reproducible output. Without a seed every call differs.
+     */
+    seed?: number;
+    /**
+     * Lower price bound. Leaving `min` and `max` both at 0 disables bounds.
+     * @defaultValue 0
+     */
+    min?: number;
+    /**
+     * Upper price bound. Leaving `min` and `max` both at 0 disables bounds.
+     * @defaultValue 0
+     */
+    max?: number;
+    /**
+     * Set the price to 0, permanently, once it falls to or below 0.01. While enabled,
+     * `min` and `max` are ignored.
+     * @defaultValue false
+     */
+    delisting?: boolean;
+    /** Round every price, including the start price, to a multiple of this value. */
+    step?: number;
+    /**
+     * Numeric format of the output.
+     * @defaultValue 'float'
+     */
+    dataType?: DataType;
+    /**
+     * Price model.
+     * @defaultValue 'RandomWalk'
+     */
+    algorithm?: Algorithm;
+    /**
+     * `OU` only: the level the price reverts toward.
+     * @defaultValue the start price
+     */
+    longTermMean?: number;
+    /**
+     * `OU` only: how strongly the price is pulled back toward `longTermMean`, per year.
+     * @defaultValue 0.15
+     */
+    reversionSpeed?: number;
+    /**
+     * `JumpDiffusion` only: expected number of jumps per year.
+     * @defaultValue 1
+     */
+    jumpIntensity?: number;
+    /**
+     * `JumpDiffusion` only: mean log-size of a jump.
+     * @defaultValue 0
+     */
+    jumpMean?: number;
+    /**
+     * `JumpDiffusion` only: volatility of the jump log-size.
+     * @defaultValue 0.1
+     */
+    jumpVolatility?: number;
+    /**
+     * Continuous generator only: milliseconds between prices.
+     * @defaultValue 60000
+     */
+    interval?: number;
+    /** Continuous generator only: called by `start()`. */
+    onStart?: () => void;
+    /**
+     * Continuous generator only: called with every new price. On the first tick
+     * `previousPrice` is the start price.
+     */
+    onPrice?: (price: number, previousPrice: number | null) => void;
+    /** Continuous generator only: called when a running or paused generator stops. */
+    onStop?: () => void;
+    /** Continuous generator only: called after `onStop`. */
+    onComplete?: () => void;
+    /**
+     * Continuous generator only: called when generating a price or `onPrice` throws.
+     * Without it, errors are written to `console.error`.
+     */
+    onError?: (error: Error) => void;
 }
