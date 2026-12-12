@@ -300,7 +300,9 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for the workflow, commit conventions, a
 
 ## Security
 
-This project has no runtime dependencies, and development dependencies are kept up to date and regularly audited with `npm audit`. If you discover a security issue, please open an issue on GitHub.
+Please do not report security vulnerabilities in public issues. Report them privately through [GitHub private vulnerability reporting](https://github.com/Ruthgyeul/stockPriceGenerator/security/advisories/new) instead, with steps to reproduce and the affected versions.
+
+The package has no runtime dependencies. Development dependencies are updated weekly by Dependabot and audited with `npm audit`, and releases are published from CI with npm provenance.
 
 ## License
 
