@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.2.0](https://github.com/Ruthgyeul/stockPriceGenerator/compare/v1.1.0...v1.2.0) (2026-12-12)
+
+
+### Features
+
+* accept custom model functions ([4b6f013](https://github.com/Ruthgyeul/stockPriceGenerator/commit/4b6f0135e49f5e9556c22f5c5ad59e997010a4db)), closes [#53](https://github.com/Ruthgyeul/stockPriceGenerator/issues/53)
+* add GARCH(1,1) model ([cd3658d](https://github.com/Ruthgyeul/stockPriceGenerator/commit/cd3658d04e7123766a863d5aa83b3fb4b63908f4)), closes [#53](https://github.com/Ruthgyeul/stockPriceGenerator/issues/53)
+* add generate command ([c2b53e0](https://github.com/Ruthgyeul/stockPriceGenerator/commit/c2b53e0eff5f070db7e6b9ff4c54a39dbb048e19)), closes [#53](https://github.com/Ruthgyeul/stockPriceGenerator/issues/53)
+* add interactive demo page ([f0d3ce2](https://github.com/Ruthgyeul/stockPriceGenerator/commit/f0d3ce271fdf2dc05d6e02b14d9a746f66ec5cfb)), closes [#53](https://github.com/Ruthgyeul/stockPriceGenerator/issues/53)
+* add lightweight-charts and ApexCharts adapters ([dccd4e3](https://github.com/Ruthgyeul/stockPriceGenerator/commit/dccd4e3308f302e549506a82e0c0ed2e22b65603)), closes [#53](https://github.com/Ruthgyeul/stockPriceGenerator/issues/53)
+* add optional WebSocket transport via ws peer dependency ([17bd72e](https://github.com/Ruthgyeul/stockPriceGenerator/commit/17bd72e7edc1e4db73f078d3ede99642979cf964)), closes [#53](https://github.com/Ruthgyeul/stockPriceGenerator/issues/53)
+* add returns, realized volatility, and max drawdown helpers ([8b4ea1b](https://github.com/Ruthgyeul/stockPriceGenerator/commit/8b4ea1be25acbefc96c389843f8f9fa26afcbffe)), closes [#53](https://github.com/Ruthgyeul/stockPriceGenerator/issues/53)
+* add serve command ([2d33054](https://github.com/Ruthgyeul/stockPriceGenerator/commit/2d3305498c356f17e88c2ec2d574872f2a157d43)), closes [#53](https://github.com/Ruthgyeul/stockPriceGenerator/issues/53)
+* add SSE mock price server under the server subpath ([9a46c33](https://github.com/Ruthgyeul/stockPriceGenerator/commit/9a46c33dbf348674d9b34694c6ea8eec04b976fb)), closes [#53](https://github.com/Ruthgyeul/stockPriceGenerator/issues/53)
+* add Student-t innovations ([f0facd0](https://github.com/Ruthgyeul/stockPriceGenerator/commit/f0facd0c1581b02f3935f38e62aec023acb67518)), closes [#53](https://github.com/Ruthgyeul/stockPriceGenerator/issues/53)
+* add useStockPrice hook under the react subpath ([57d4148](https://github.com/Ruthgyeul/stockPriceGenerator/commit/57d41486e9fded7b510a5ed0074dbfca60b60ed8)), closes [#53](https://github.com/Ruthgyeul/stockPriceGenerator/issues/53)
+* let lightweight-charts adapters return branded time types ([fc840b5](https://github.com/Ruthgyeul/stockPriceGenerator/commit/fc840b58fd8e272831af0bccd8ee0818babadf6a)), closes [#53](https://github.com/Ruthgyeul/stockPriceGenerator/issues/53)
+* support scheduled shock and halt events ([e4d5736](https://github.com/Ruthgyeul/stockPriceGenerator/commit/e4d5736274c3ffad50489ef5093c7a7af7760abc)), closes [#53](https://github.com/Ruthgyeul/stockPriceGenerator/issues/53)
+
+
+### Bug Fixes
+
+* apply the GARCH stationarity check only to GARCH ([b72a4c1](https://github.com/Ruthgyeul/stockPriceGenerator/commit/b72a4c12a4d72878274d70ee7973c0bb4421fa8d)), closes [#53](https://github.com/Ruthgyeul/stockPriceGenerator/issues/53)
+
 ## [1.1.0](https://github.com/Ruthgyeul/stockPriceGenerator/compare/v1.0.1...v1.1.0) (2026-12-12)
 
 
