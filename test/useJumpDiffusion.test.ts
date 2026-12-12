@@ -1,7 +1,11 @@
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { getStockPrices, getContStockPrices, StockPriceOptions } from '../src';
 
 describe('JumpDiffusion Algorithm - Stock Price Generator', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     const defaultOptions: StockPriceOptions = {
         startPrice: 10000,
         length: 10,
@@ -86,18 +90,16 @@ describe('JumpDiffusion Algorithm - Stock Price Generator', () => {
         expect(result.data.some((p) => p <= 0)).toBe(true);
     });
 
-    test('should support the JumpDiffusion algorithm with a continuous generator', () =>
-        new Promise<void>((done) => {
-            const generator = getContStockPrices({ ...defaultOptions, interval: 100 });
-            const initialPrice = generator.getCurrentPrice();
-            generator.start();
+    test('should support the JumpDiffusion algorithm with a continuous generator', () => {
+        vi.useFakeTimers();
+        const generator = getContStockPrices({ ...defaultOptions, interval: 100 });
+        const initialPrice = generator.getCurrentPrice();
+        generator.start();
 
-            setTimeout(() => {
-                const newPrice = generator.getCurrentPrice();
-                expect(typeof newPrice).toBe('number');
-                expect(newPrice).not.toBe(initialPrice);
-                generator.stop();
-                done();
-            }, 250);
-        }));
+        vi.advanceTimersByTime(250);
+        const newPrice = generator.getCurrentPrice();
+        expect(typeof newPrice).toBe('number');
+        expect(newPrice).not.toBe(initialPrice);
+        generator.stop();
+    });
 });
