@@ -88,3 +88,12 @@ describe('ApexCharts adapters', () => {
         });
     });
 });
+
+describe('branded time types', () => {
+    it('accepts a branded number type for time', () => {
+        type Branded = number & { readonly brand: 'UTCTimestamp' };
+        const points = toLightweightLineData<Branded>({ data: [1] });
+        const time: Branded = points[0]!.time;
+        expect(time).toBe(0);
+    });
+});
