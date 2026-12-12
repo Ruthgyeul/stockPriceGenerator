@@ -2,6 +2,7 @@ export type {
     Algorithm,
     DataType,
     DateInput,
+    Scenario,
     StockPriceOptions,
     TickSize,
     TickSizeFunction,

@@ -12,6 +12,7 @@ import { parseSession } from '../calendar/session';
 import type { Session } from '../calendar/session';
 import { toTickSizeFunction } from '../format/tickSize';
 import type { TickSizeFunction } from '../format/tickSize';
+import { applyScenario } from '../scenarios/presets';
 
 /**
  * Options with every default applied. The engine only ever reads resolved options,
@@ -54,7 +55,8 @@ export interface ResolvedOptions {
     interval: number;
 }
 
-export function resolveOptions(options: StockPriceOptions): ResolvedOptions {
+export function resolveOptions(given: StockPriceOptions): ResolvedOptions {
+    const options = applyScenario(given);
     const timeframe = options.timeframe ?? DEFAULT_TIMEFRAME;
     const timeZone = options.timeZone ?? UTC;
     const skipWeekends = options.skipWeekends ?? DEFAULTS.skipWeekends;

@@ -8,6 +8,7 @@ import { isHolidayInput } from '../calendar/holidays';
 import { isValidTimeZone } from '../calendar/timeZone';
 import { isTradingHours } from '../calendar/session';
 import { isTickSizePreset, TICK_SIZE_PRESET_NAMES } from '../format/tickSize';
+import { isScenario, SCENARIO_NAMES } from '../scenarios/presets';
 
 // Option errors fail fast and synchronously, before any price is generated.
 
@@ -205,6 +206,7 @@ export function validateOptions(options: StockPriceOptions): void {
     });
 
     checkOneOf('algorithm', options.algorithm, ALGORITHMS, isAlgorithm);
+    checkOneOf('scenario', options.scenario, SCENARIO_NAMES, isScenario);
     checkOneOf('timeframe', options.timeframe, TIMEFRAME_NAMES, isTimeframe);
     checkDate('startDate', options.startDate);
     checkCalendar(options);
