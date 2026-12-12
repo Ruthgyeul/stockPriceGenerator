@@ -1,6 +1,5 @@
 import type { ResolvedOptions } from '../core/options';
 import type { RandomSource } from '../random/rng';
-import { DEFAULTS } from '../core/defaults';
 import { applyBounds } from './bounds';
 import { applyDelisting } from './delisting';
 
@@ -30,7 +29,8 @@ export function activeBounds(options: ResolvedOptions): PriceBounds | undefined 
 /** Builds the constraints for a set of options, in the order they apply. */
 export function buildConstraints(options: ResolvedOptions): PriceConstraint[] {
     if (options.delisting) {
-        return [(price) => applyDelisting(price, DEFAULTS.delistingThreshold)];
+        const { delistingThreshold } = options;
+        return [(price) => applyDelisting(price, delistingThreshold)];
     }
 
     const bounds = activeBounds(options);

@@ -65,11 +65,16 @@ export interface StockPriceOptions {
      */
     max?: number;
     /**
-     * Set the price to 0, permanently, once it falls to or below 0.01. While enabled,
-     * `min` and `max` are ignored.
+     * Set the price to 0, permanently, once it falls to or below `delistingThreshold`.
+     * While enabled, `min` and `max` are ignored.
      * @defaultValue false
      */
     delisting?: boolean;
+    /**
+     * With `delisting`, the price at or below which the stock is delisted.
+     * @defaultValue 0.01
+     */
+    delistingThreshold?: number;
     /** Round every price, including the start price, to a multiple of this value. */
     step?: number;
     /**

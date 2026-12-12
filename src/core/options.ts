@@ -18,6 +18,7 @@ export interface ResolvedOptions {
     min: number;
     max: number;
     delisting: boolean;
+    delistingThreshold: number;
     dataType: DataType;
     /** Decimal places of the output, derived from dataType when not set. */
     decimals: number;
@@ -42,6 +43,7 @@ export function resolveOptions(options: StockPriceOptions): ResolvedOptions {
         min: options.min ?? DEFAULTS.min,
         max: options.max ?? DEFAULTS.max,
         delisting: options.delisting ?? DEFAULTS.delisting,
+        delistingThreshold: options.delistingThreshold ?? DEFAULTS.delistingThreshold,
         dataType: options.dataType ?? DEFAULTS.dataType,
         decimals: options.decimals ?? decimalsForDataType(options.dataType ?? DEFAULTS.dataType),
         step: options.step,

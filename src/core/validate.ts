@@ -116,6 +116,7 @@ export function validateOptions(options: StockPriceOptions): void {
     });
     // 0 keeps its historical meaning of "no step".
     checkNumber(options, 'step', { min: 0, expected: 'a non-negative number' });
+    checkNumber(options, 'delistingThreshold', { min: 0, expected: 'a non-negative number' });
     checkNumber(options, 'longTermMean', {
         min: 0,
         exclusiveMin: true,
