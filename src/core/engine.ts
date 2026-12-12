@@ -6,7 +6,6 @@ import { applyConstraints, buildConstraints } from '../constraints/pipeline';
 import type { PriceConstraint } from '../constraints/pipeline';
 import { applyFormatters, buildFormatters } from '../format/pipeline';
 import type { PriceFormatter } from '../format/pipeline';
-import { STEP_IN_YEARS } from './constants';
 
 /**
  * Turns resolved options into prices. Both public APIs drive the same engine, so the
@@ -26,6 +25,7 @@ export function createPriceEngine(options: ResolvedOptions): PriceEngine {
     const model: PriceModel = getModel(options.algorithm);
     const constraints: PriceConstraint[] = buildConstraints(options);
     const formatters: PriceFormatter[] = buildFormatters(options);
+    const dt = 1 / options.stepsPerYear;
 
     const finalize = (price: number, seed: number | undefined): number =>
         applyFormatters(
@@ -39,7 +39,7 @@ export function createPriceEngine(options: ResolvedOptions): PriceEngine {
         nextPrice: (currentPrice, tick) => {
             const tickSeed = options.seed !== undefined ? options.seed + tick : undefined;
             const raw = model.step(currentPrice, options, {
-                dt: STEP_IN_YEARS,
+                dt,
                 random: createTickRandom(tickSeed)
             });
             return finalize(raw, tickSeed);

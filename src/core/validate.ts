@@ -93,6 +93,11 @@ export function validateOptions(options: StockPriceOptions): void {
         integer: true,
         expected: `a positive integer no greater than ${MAX_LENGTH.toLocaleString('en-US')}`
     });
+    checkNumber(options, 'stepsPerYear', {
+        min: 0,
+        exclusiveMin: true,
+        expected: 'a positive number'
+    });
     checkNumber(options, 'volatility', { min: 0, expected: 'a non-negative number' });
     checkNumber(options, 'drift', { expected: 'a finite number' });
     checkNumber(options, 'seed', {

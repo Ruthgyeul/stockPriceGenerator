@@ -11,8 +11,8 @@ export type DataType = 'float' | 'int';
 /**
  * Options for {@link getStockPrices} and {@link getContStockPrices}.
  *
- * Rates are annualized and every generated step advances the model by one day of a
- * 365-day year.
+ * Rates are annualized and every generated step advances the model by
+ * `1 / stepsPerYear` years (one day by default).
  *
  * @example
  * ```ts
@@ -33,6 +33,13 @@ export interface StockPriceOptions {
      * @defaultValue 100
      */
     length?: number;
+    /**
+     * Number of generated steps per year. Drift and volatility are annualized, so this
+     * sets how far the model moves per step: 365 for daily steps, 252 for trading days,
+     * 8760 for hourly steps.
+     * @defaultValue 365
+     */
+    stepsPerYear?: number;
     /**
      * Annualized volatility. Must be non-negative.
      * @defaultValue 0.1

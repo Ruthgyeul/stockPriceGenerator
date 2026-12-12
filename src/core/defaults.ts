@@ -1,10 +1,12 @@
 import type { Algorithm } from '../models/registry';
 import type { DataType } from '../types';
+import { DAYS_PER_YEAR } from './constants';
 
 // The single source of default option values. Every API reads defaults from here so
 // the array and continuous generators cannot disagree.
 export const DEFAULTS = {
     length: 100,
+    stepsPerYear: DAYS_PER_YEAR,
     volatility: 0.1,
     drift: 0.05,
     algorithm: 'RandomWalk' as Algorithm,

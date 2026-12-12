@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { MODELS } from '../../src/models/registry';
-import { STEP_IN_YEARS } from '../../src/core/constants';
+import { DAYS_PER_YEAR } from '../../src/core/constants';
 import { createTestRandom, logReturns, mean, simulatePath, standardDeviation } from './helpers';
 
 // Statistical regression tests for the model formulas. Each check compares a large
@@ -8,7 +8,7 @@ import { createTestRandom, logReturns, mean, simulatePath, standardDeviation } f
 // standard errors so they hold for any reasonable sample while still catching a
 // wrong formula (a missing sqrt(dt), a sign error, a wrong scale).
 
-const dt = STEP_IN_YEARS;
+const dt = 1 / DAYS_PER_YEAR;
 const STEPS = 20_000;
 
 describe('GBM', () => {

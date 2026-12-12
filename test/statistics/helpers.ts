@@ -1,6 +1,6 @@
 import type { RandomSource } from '../../src/random/rng';
 import type { ModelParams, PriceModel } from '../../src/models/types';
-import { STEP_IN_YEARS } from '../../src/core/constants';
+import { DAYS_PER_YEAR } from '../../src/core/constants';
 
 // Independent, deterministic uniform source (mulberry32) for testing model formulas.
 // It deliberately does not use the package's seeding so the tests measure the models
@@ -39,7 +39,7 @@ export function simulatePath(
     const fullParams = { ...BASE_PARAMS, ...params };
     const path = [startPrice];
     for (let i = 0; i < steps; i++) {
-        path.push(model.step(path[i]!, fullParams, { dt: STEP_IN_YEARS, random }));
+        path.push(model.step(path[i]!, fullParams, { dt: 1 / DAYS_PER_YEAR, random }));
     }
     return path;
 }

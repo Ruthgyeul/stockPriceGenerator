@@ -9,6 +9,7 @@ import { DEFAULTS } from './defaults';
 export interface ResolvedOptions {
     startPrice: number;
     length: number;
+    stepsPerYear: number;
     volatility: number;
     drift: number;
     algorithm: Algorithm;
@@ -30,6 +31,7 @@ export function resolveOptions(options: StockPriceOptions): ResolvedOptions {
     return {
         startPrice: options.startPrice,
         length: options.length ?? DEFAULTS.length,
+        stepsPerYear: options.stepsPerYear ?? DEFAULTS.stepsPerYear,
         volatility: options.volatility ?? DEFAULTS.volatility,
         drift: options.drift ?? DEFAULTS.drift,
         algorithm: options.algorithm ?? DEFAULTS.algorithm,

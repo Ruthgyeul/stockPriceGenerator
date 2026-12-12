@@ -4,9 +4,6 @@
 /** Calendar days in the year used to annualize drift and volatility. */
 export const DAYS_PER_YEAR = 365;
 
-/** Length of one generated step, in years: one day. */
-export const STEP_IN_YEARS = 1 / DAYS_PER_YEAR;
-
 /**
  * Largest pull-back applied when a price leaves its bounds, as a fraction of the
  * bounded range. The actual pull-back is a random share of this.
