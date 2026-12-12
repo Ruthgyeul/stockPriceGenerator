@@ -190,4 +190,50 @@ describe('continuous generator lifecycle', () => {
         // Without re-anchoring the second tick would wait a full minute.
         expect(onPrice).toHaveBeenCalledTimes(3);
     });
+
+    test('stops for good when stop() is called from onPrice', () => {
+        const onStop = vi.fn();
+        const onPrice = vi.fn(() => {
+            if (onPrice.mock.calls.length === 3) generator.stop();
+        });
+        const generator = getContStockPrices({ ...baseOptions, onPrice, onStop });
+
+        generator.start();
+        vi.advanceTimersByTime(20 * 10);
+
+        expect(onPrice).toHaveBeenCalledTimes(3);
+        expect(onStop).toHaveBeenCalledTimes(1);
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    test('pauses when pause() is called from onPrice and resumes on continue()', () => {
+        const onPrice = vi.fn(() => {
+            if (onPrice.mock.calls.length === 2) generator.pause();
+        });
+        const generator = getContStockPrices({ ...baseOptions, onPrice });
+
+        generator.start();
+        vi.advanceTimersByTime(20 * 10);
+        expect(onPrice).toHaveBeenCalledTimes(2);
+
+        generator.continue();
+        vi.advanceTimersByTime(20 * 3);
+        generator.stop();
+        expect(onPrice).toHaveBeenCalledTimes(5);
+    });
+
+    test('runs a single timer when restarted from onPrice', () => {
+        const onPrice = vi.fn(() => {
+            if (onPrice.mock.calls.length === 1) {
+                generator.stop();
+                generator.start();
+            }
+        });
+        const generator = getContStockPrices({ ...baseOptions, onPrice });
+
+        generator.start();
+        vi.advanceTimersByTime(20);
+        expect(vi.getTimerCount()).toBe(1);
+        generator.stop();
+    });
 });

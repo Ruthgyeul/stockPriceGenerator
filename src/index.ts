@@ -114,6 +114,7 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
     private tick: number; // Number of prices generated so far, used to advance the seed
     private paused = false; // Started and then paused; stop() must still end the run
     private nextTickAt = 0; // Wall-clock time (ms) the next tick is scheduled for
+    private runId = 0; // Bumped by pause() and stop() so an in-flight tick knows not to reschedule
 
     constructor(options: StockPriceOptions) {
         validateOptions(options);
@@ -198,6 +199,7 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
     private runTimer(): void {
         if (this.timer) return;
 
+        const runId = ++this.runId;
         const tick = (): void => {
             try {
                 const nextPrice = this.generateNextPrice();
@@ -207,6 +209,8 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
             } catch (error) {
                 this.reportError(error);
             }
+            // onPrice or onError may have paused or stopped the generator.
+            if (runId !== this.runId) return;
             this.scheduleNextTick(tick);
         };
 
@@ -257,6 +261,7 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
     }
 
     pause(): void {
+        this.runId += 1;
         if (this.timer) {
             clearTimeout(this.timer);
             this.timer = null;
@@ -277,6 +282,7 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
     stop(): void {
         if (!this.timer && !this.paused) return;
 
+        this.runId += 1;
         if (this.timer) {
             clearTimeout(this.timer);
             this.timer = null;
