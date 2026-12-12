@@ -175,7 +175,9 @@ describe('Random Walk Algorithm - Stock Price Generator', () => {
         const generator = getContStockPrices({
             ...defaultOptions,
             onError,
-            volatility: -1 // invalid value to trigger error
+            onPrice: () => {
+                throw new Error('onPrice failed');
+            }
         });
 
         generator.start();
