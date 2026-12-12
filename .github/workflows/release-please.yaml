@@ -4,11 +4,20 @@ on:
   push:
     branches:
       - main
+  # Re-publishes an existing release, e.g. after a failed publish. Kept in this
+  # workflow because npm trusts a single workflow file per package.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to publish, e.g. v1.0.1'
+        required: true
+        type: string
 
 permissions: {}
 
 jobs:
   release-please:
+    if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -26,7 +35,10 @@ jobs:
   # separate "on: release" workflow never runs. Publish from here instead.
   publish:
     needs: release-please
-    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    # always() lets a manual run publish although release-please was skipped.
+    if: >-
+      ${{ always() && (github.event_name == 'workflow_dispatch' ||
+      needs.release-please.outputs.release_created == 'true') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -34,7 +46,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.release-please.outputs.tag_name }}
+          ref: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
 
       - name: Use Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -47,6 +59,12 @@ jobs:
 
       - name: Run tests
         run: npm test
+
+      # Trusted publishing (OIDC) needs npm 11.5.1 or later. With a trusted
+      # publisher configured on npmjs.com no token is used; NPM_TOKEN is only a
+      # fallback until then and can be deleted afterwards.
+      - name: Update npm
+        run: npm install --global npm@^11.5.1
 
       - name: Publish to npm
         run: npm publish --provenance

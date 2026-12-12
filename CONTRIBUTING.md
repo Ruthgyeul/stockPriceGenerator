@@ -142,4 +142,4 @@ Releases are automated with [release-please](.github/workflows/release-please.ya
 2. A maintainer merges the release pull request when it is ready to ship.
 3. release-please tags the release and creates the GitHub release, and the same workflow then runs the tests and publishes the package to npm with provenance.
 
-If the automated publish fails, run the [manual publish workflow](.github/workflows/publish.yaml) from the release tag (choose the tag under "Use workflow from").
+The package is published with [npm trusted publishing](https://docs.npmjs.com/trusted-publishers): the npm package trusts `release-please.yaml` in this repository, so no long-lived npm token is needed. If a publish fails, run the release-please workflow manually ("Run workflow") with the release tag, such as `v1.0.1`, to publish that release again.
