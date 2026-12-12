@@ -1,4 +1,5 @@
 import type { RandomSource } from '../random/rng';
+import type { ShockSource } from '../random/innovations';
 
 /** Model parameters, with defaults already applied. */
 export interface ModelParams {
@@ -24,6 +25,11 @@ export interface StepContext {
     dt: number;
     /** Source of the step's random draws. */
     random: RandomSource;
+    /**
+     * Draws the step's main unit-variance shock: normal, or Student-t with the
+     * `innovations` option. Models use it for diffusion and `random` for anything else.
+     */
+    shock: ShockSource;
 }
 
 /**

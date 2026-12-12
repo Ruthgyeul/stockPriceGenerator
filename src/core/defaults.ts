@@ -1,5 +1,6 @@
 import type { Algorithm } from '../models/registry';
 import type { DataType } from '../types';
+import type { Innovations } from '../random/innovations';
 
 // The single source of default option values. Every API reads defaults from here so
 // the array and continuous generators cannot disagree.
@@ -21,5 +22,7 @@ export const DEFAULTS = {
     jumpIntensity: 1,
     jumpMean: 0,
     jumpVolatility: 0.1,
+    innovations: 'normal' as Innovations,
+    degreesOfFreedom: 5,
     delistingThreshold: 0.01
 } as const;

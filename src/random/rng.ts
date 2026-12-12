@@ -36,6 +36,18 @@ export function createVolumeRandom(seed: number | undefined, candle: number): Ra
     return createTickRandom(seed + VOLUME_SEED_OFFSET + candle * DRAWS_PER_VOLUME);
 }
 
+// Shape draws (such as the chi-square part of a Student-t shock) take a variable
+// number of uniforms, so each tick gets its own block of seeds that no other tick
+// reads. 256 draws cover far more rejection rounds than the samplers ever need.
+const SHAPE_SEED_OFFSET = 3 * AUXILIARY_SEED_OFFSET;
+const SHAPE_DRAWS_PER_TICK = 256;
+
+/** Random source for the shape draws of one tick. Without a seed it uses Math.random. */
+export function createShapeRandom(seed: number | undefined, tick: number): RandomSource {
+    if (seed === undefined) return mathRandom;
+    return createTickRandom(seed + SHAPE_SEED_OFFSET + tick * SHAPE_DRAWS_PER_TICK);
+}
+
 /**
  * Random source for auxiliary draws at the given tick seed.
  * Without a seed it falls back to Math.random.

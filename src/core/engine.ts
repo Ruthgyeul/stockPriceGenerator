@@ -1,7 +1,8 @@
 import type { ResolvedOptions } from './options';
 import type { PriceModel } from '../models/types';
 import { getModel } from '../models/registry';
-import { createAuxiliaryRandom, createTickRandom } from '../random/rng';
+import { createAuxiliaryRandom, createShapeRandom, createTickRandom } from '../random/rng';
+import { createShockSource } from '../random/innovations';
 import { activeBounds, applyConstraints, buildConstraints } from '../constraints/pipeline';
 import type { PriceBounds, PriceConstraint } from '../constraints/pipeline';
 import { clampToBand, createPriceLimit, intersectBounds } from '../constraints/priceLimit';
@@ -66,10 +67,14 @@ export function createPriceEngine(options: ResolvedOptions): PriceEngine {
         next: (currentPrice, tick, period = tick) => {
             const tickSeed = options.seed !== undefined ? options.seed + tick : undefined;
             const band = limit?.bandAt(clock.dayAt(period), currentPrice);
-            const raw = model.step(currentPrice, options, {
-                dt,
-                random: createTickRandom(tickSeed)
-            });
+            const random = createTickRandom(tickSeed);
+            const shock = createShockSource(
+                options.innovations,
+                options.degreesOfFreedom,
+                random,
+                () => createShapeRandom(options.seed, tick)
+            );
+            const raw = model.step(currentPrice, options, { dt, random, shock });
             return { price: finalize(raw, tickSeed, band), timestamp: clock.timestampAt(period) };
         },
 

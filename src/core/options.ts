@@ -13,6 +13,7 @@ import type { Session } from '../calendar/session';
 import { toTickSizeFunction } from '../format/tickSize';
 import type { TickSizeFunction } from '../format/tickSize';
 import { applyScenario } from '../scenarios/presets';
+import type { Innovations } from '../random/innovations';
 
 /**
  * Options with every default applied. The engine only ever reads resolved options,
@@ -54,6 +55,8 @@ export interface ResolvedOptions {
     jumpIntensity: number;
     jumpMean: number;
     jumpVolatility: number;
+    innovations: Innovations;
+    degreesOfFreedom: number;
     interval: number;
 }
 
@@ -93,6 +96,8 @@ export function resolveOptions(given: StockPriceOptions): ResolvedOptions {
         jumpIntensity: options.jumpIntensity ?? DEFAULTS.jumpIntensity,
         jumpMean: options.jumpMean ?? DEFAULTS.jumpMean,
         jumpVolatility: options.jumpVolatility ?? DEFAULTS.jumpVolatility,
+        innovations: options.innovations ?? DEFAULTS.innovations,
+        degreesOfFreedom: options.degreesOfFreedom ?? DEFAULTS.degreesOfFreedom,
         // An interval of 0 falls back to the default, as it always has.
         interval: options.interval || DEFAULTS.interval
     };

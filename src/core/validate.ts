@@ -9,6 +9,7 @@ import { isValidTimeZone } from '../calendar/timeZone';
 import { isTradingHours } from '../calendar/session';
 import { isTickSizePreset, TICK_SIZE_PRESET_NAMES } from '../format/tickSize';
 import { isScenario, SCENARIO_NAMES } from '../scenarios/presets';
+import { INNOVATIONS } from '../random/innovations';
 
 // Option errors fail fast and synchronously, before any price is generated.
 
@@ -232,6 +233,11 @@ export function validateOptions(options: StockPriceOptions): void {
     checkNumber(options, 'jumpIntensity', { min: 0, expected: 'a non-negative number' });
     checkNumber(options, 'jumpMean', { expected: 'a finite number' });
     checkNumber(options, 'jumpVolatility', { min: 0, expected: 'a non-negative number' });
+    checkNumber(options, 'degreesOfFreedom', {
+        min: 2,
+        exclusiveMin: true,
+        expected: 'a number greater than 2'
+    });
 
     // 0 keeps its historical meaning of "use the default interval".
     checkNumber(options, 'interval', {
@@ -241,6 +247,9 @@ export function validateOptions(options: StockPriceOptions): void {
     });
 
     checkOneOf('algorithm', options.algorithm, ALGORITHMS, isAlgorithm);
+    checkOneOf('innovations', options.innovations, INNOVATIONS, (value) =>
+        INNOVATIONS.some((name) => name === value)
+    );
     checkOneOf('scenario', options.scenario, SCENARIO_NAMES, isScenario);
     checkOneOf('timeframe', options.timeframe, TIMEFRAME_NAMES, isTimeframe);
     checkDate('startDate', options.startDate);
@@ -278,4 +287,14 @@ export function validateOptions(options: StockPriceOptions): void {
         fail('CONFLICTING_OPTIONS', 'min', 'min must not be greater than max');
     }
     checkEndPrice(options);
+
+    // RandomWalk draws uniform shocks of its own, so other shock shapes do not apply.
+    const algorithm = options.algorithm ?? (options.scenario ? undefined : 'RandomWalk');
+    if (options.innovations === 'studentT' && algorithm === 'RandomWalk') {
+        fail(
+            'CONFLICTING_OPTIONS',
+            'innovations',
+            "innovations 'studentT' needs a model with normal shocks, not 'RandomWalk'"
+        );
+    }
 }

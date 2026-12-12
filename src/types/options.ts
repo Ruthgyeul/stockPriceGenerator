@@ -3,8 +3,9 @@ import type { Timeframe } from '../calendar/timeframe';
 import type { TickSizeFunction, TickSizePreset } from '../format/tickSize';
 import type { PriceTick } from './tick';
 import type { Scenario } from '../scenarios/presets';
+import type { Innovations } from '../random/innovations';
 
-export type { Algorithm, Scenario, TickSizeFunction, TickSizePreset, Timeframe };
+export type { Algorithm, Innovations, Scenario, TickSizeFunction, TickSizePreset, Timeframe };
 
 /** A fixed tick, an exchange preset, or a function returning the tick at a price. */
 export type TickSize = number | TickSizePreset | TickSizeFunction;
@@ -195,6 +196,20 @@ export interface StockPriceOptions {
      * @defaultValue 0.1
      */
     jumpVolatility?: number;
+    /**
+     * Distribution of the models' random shocks. `'studentT'` gives fat tails: rare
+     * large moves are far more likely than with `'normal'`, at the same volatility.
+     * Applies to `GBM`, `OU`, `JumpDiffusion`, and `GARCH`; `RandomWalk` uses
+     * uniform shocks and rejects it.
+     * @defaultValue 'normal'
+     */
+    innovations?: Innovations;
+    /**
+     * Degrees of freedom of Student-t shocks, above 2. Lower values give fatter tails;
+     * large values approach normal shocks.
+     * @defaultValue 5
+     */
+    degreesOfFreedom?: number;
     /**
      * Continuous generator only: milliseconds between prices.
      * @defaultValue 60000
