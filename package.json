@@ -6,6 +6,9 @@
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
+  "bin": {
+    "stockprice-generator": "./dist/cli.js"
+  },
   "exports": {
     ".": {
       "import": {
