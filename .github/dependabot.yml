@@ -11,6 +11,11 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    ignore:
+      # Type definitions must match the oldest supported Node.js runtime (22).
+      - dependency-name: '@types/node'
+        update-types:
+          - version-update:semver-major
     groups:
       dev-dependencies:
         patterns:
