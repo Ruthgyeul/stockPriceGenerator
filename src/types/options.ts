@@ -159,6 +159,13 @@ export interface StockPriceOptions {
      */
     scenario?: Scenario;
     /**
+     * Price the series ends at. The simulated path is bent toward it evenly in log
+     * space (a Brownian bridge), keeping its day-to-day randomness. Only for
+     * `getStockPrices` and `getCandles`; cannot be combined with `delisting` or
+     * `dailyPriceLimit`, and must lie inside `min` and `max`.
+     */
+    endPrice?: number;
+    /**
      * Price model.
      * @defaultValue 'RandomWalk'
      */

@@ -7,6 +7,7 @@ import { StockPriceOptionsError } from '../core/errors';
 import { MAX_LENGTH } from '../core/constants';
 import { createVolumeRandom } from '../random/rng';
 import { generateVolume } from './volume';
+import { pinEndPrice } from '../scenarios/endPrice';
 
 /** Largest `subSteps` accepted. */
 export const MAX_SUB_STEPS = 1000;
@@ -62,32 +63,42 @@ export function getCandles(options: CandleOptions): CandleResult {
     };
     const expectedMove = resolved.volatility * Math.sqrt(1 / resolved.stepsPerYear);
 
-    const candles: Candle[] = [];
+    // Simulate the whole path first so endPrice can bend it before it is cut into
+    // candles: path[k * subSteps] opens candle k and path[(k + 1) * subSteps] closes it.
     const start = engine.first();
-    let price = start.price;
+    let path: number[] = [start.price];
+    const timestamps: (number | undefined)[] = [start.timestamp];
     let tick = 0;
-
     for (let period = 0; period < resolved.length; period++) {
-        const open = price;
-        let high = open;
-        let low = open;
-        let timestamp = period === 0 ? start.timestamp : undefined;
-
         for (let step = 0; step < subSteps; step++) {
             tick += 1;
-            const point = engine.next(price, tick, period);
-            price = point.price;
-            timestamp ??= point.timestamp;
-            high = Math.max(high, price);
-            low = Math.min(low, price);
+            const point = engine.next(path[tick - 1] ?? start.price, tick, period);
+            path.push(point.price);
+            if (step === 0 && period > 0) timestamps.push(point.timestamp);
         }
+    }
+    if (resolved.endPrice !== undefined) {
+        path = pinEndPrice(path, resolved.endPrice).map((price) => engine.format(price));
+    }
 
+    const candles: Candle[] = [];
+    for (let period = 0; period < resolved.length; period++) {
+        const prices = path.slice(period * subSteps, (period + 1) * subSteps + 1);
+        const open = prices[0] ?? 0;
+        const close = prices[prices.length - 1] ?? open;
         const volume = generateVolume(
-            { open, close: price, expectedMove },
+            { open, close, expectedMove },
             volumeParams,
             createVolumeRandom(resolved.seed, period)
         );
-        const candle: Candle = { open, high, low, close: price, volume };
+        const candle: Candle = {
+            open,
+            high: Math.max(...prices),
+            low: Math.min(...prices),
+            close,
+            volume
+        };
+        const timestamp = timestamps[period];
         if (timestamp !== undefined) candle.timestamp = timestamp;
         candles.push(candle);
     }

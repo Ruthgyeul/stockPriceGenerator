@@ -29,6 +29,8 @@ export interface PriceEngine {
      * several ticks make up one period, as in a candle. Both must not decrease.
      */
     next(currentPrice: number, tick: number, period?: number): PricePoint;
+    /** Applies min/max and output formatting to a price adjusted after generation. */
+    format(price: number): number;
 }
 
 export function createPriceEngine(options: ResolvedOptions): PriceEngine {
@@ -69,6 +71,11 @@ export function createPriceEngine(options: ResolvedOptions): PriceEngine {
                 random: createTickRandom(tickSeed)
             });
             return { price: finalize(raw, tickSeed, band), timestamp: clock.timestampAt(period) };
+        },
+
+        format: (price) => {
+            const bounded = fixedBounds ? clampToBand(price, fixedBounds) : price;
+            return applyFormatters(bounded, formatters, fixedBounds);
         }
     };
 }

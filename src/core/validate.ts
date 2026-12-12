@@ -139,6 +139,36 @@ function checkTickSize(options: StockPriceOptions): void {
     }
 }
 
+function checkEndPrice(options: StockPriceOptions): void {
+    const { endPrice, min = 0, max = 0 } = options;
+    if (endPrice === undefined) return;
+
+    const conflict = (option: string, message: string): never =>
+        fail('CONFLICTING_OPTIONS', option, message);
+    if (options.delisting) conflict('endPrice', 'endPrice cannot be combined with delisting');
+    if (options.dailyPriceLimit !== undefined) {
+        conflict('endPrice', 'endPrice cannot be combined with dailyPriceLimit');
+    }
+    if (options.startPrice === 0) conflict('endPrice', 'endPrice needs a positive startPrice');
+    if (endPrice < min || (max > 0 && endPrice > max)) {
+        conflict('endPrice', 'endPrice must lie inside min and max');
+    }
+}
+
+/**
+ * Rejects options that only make sense for a finite series, for the APIs that
+ * produce prices one at a time.
+ */
+export function rejectSeriesOnlyOptions(options: StockPriceOptions): void {
+    if (options.endPrice !== undefined) {
+        fail(
+            'CONFLICTING_OPTIONS',
+            'endPrice',
+            'endPrice is only supported by getStockPrices and getCandles'
+        );
+    }
+}
+
 /**
  * Validates options before they are resolved.
  *
@@ -180,6 +210,11 @@ export function validateOptions(options: StockPriceOptions): void {
     });
     // 0 keeps its historical meaning of "no step".
     checkNumber(options, 'step', { min: 0, expected: 'a non-negative number' });
+    checkNumber(options, 'endPrice', {
+        min: 0,
+        exclusiveMin: true,
+        expected: 'a positive number'
+    });
     checkNumber(options, 'dailyPriceLimit', {
         min: 0,
         exclusiveMin: true,
@@ -242,4 +277,5 @@ export function validateOptions(options: StockPriceOptions): void {
     if (max > 0 && min > max) {
         fail('CONFLICTING_OPTIONS', 'min', 'min must not be greater than max');
     }
+    checkEndPrice(options);
 }

@@ -2,6 +2,7 @@ import type { StockPriceOptions, StockPriceResult } from '../types';
 import { resolveOptions } from './options';
 import { validateOptions } from './validate';
 import { createPriceEngine } from './engine';
+import { pinEndPrice } from '../scenarios/endPrice';
 
 /**
  * Generates a whole price series at once.
@@ -24,7 +25,7 @@ export function getStockPrices(options: StockPriceOptions): StockPriceResult {
     const withTimestamps = resolved.startTime !== undefined;
     const first = engine.first();
     let currentPrice = first.price;
-    const data: number[] = [currentPrice];
+    let data: number[] = [currentPrice];
     const timestamps: number[] = [];
     if (first.timestamp !== undefined) timestamps.push(first.timestamp);
 
@@ -33,6 +34,11 @@ export function getStockPrices(options: StockPriceOptions): StockPriceResult {
         currentPrice = point.price;
         data.push(currentPrice);
         if (point.timestamp !== undefined) timestamps.push(point.timestamp);
+    }
+
+    if (resolved.endPrice !== undefined) {
+        data = pinEndPrice(data, resolved.endPrice).map((price) => engine.format(price));
+        currentPrice = data[data.length - 1] ?? currentPrice;
     }
 
     const result: StockPriceResult = {

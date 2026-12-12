@@ -1,6 +1,6 @@
 import type { StockPriceOptions, StockPriceGenerator } from '../types';
 import { resolveOptions } from './options';
-import { validateOptions } from './validate';
+import { rejectSeriesOnlyOptions, validateOptions } from './validate';
 import { createTickSource } from './ticks';
 import type { TickSource } from './ticks';
 
@@ -17,6 +17,7 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
 
     constructor(options: StockPriceOptions) {
         validateOptions(options);
+        rejectSeriesOnlyOptions(options);
 
         const resolved = resolveOptions(options);
         this.options = options;

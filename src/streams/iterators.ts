@@ -1,13 +1,13 @@
 import type { PriceTick, StockPriceOptions } from '../types';
 import { resolveOptions } from '../core/options';
-import { validateOptions } from '../core/validate';
+import { rejectSeriesOnlyOptions, validateOptions } from '../core/validate';
 import { createTickSource } from '../core/ticks';
 import type { TickSource } from '../core/ticks';
 
 /** Options of the iterators and streams: series options without the callbacks. */
 export type PriceStreamOptions = Omit<
     StockPriceOptions,
-    'onStart' | 'onPrice' | 'onTick' | 'onStop' | 'onComplete' | 'onError'
+    'onStart' | 'onPrice' | 'onTick' | 'onStop' | 'onComplete' | 'onError' | 'endPrice'
 >;
 
 // Ticks to produce: `length` when it is given, otherwise no limit.
@@ -40,6 +40,7 @@ function* iterateTicks(source: TickSource, limit: number): Generator<PriceTick, 
  */
 export function iteratePrices(options: PriceStreamOptions): Generator<PriceTick, void, undefined> {
     validateOptions(options);
+    rejectSeriesOnlyOptions(options);
     const source = createTickSource(resolveOptions(options));
     return iterateTicks(source, tickLimit(options));
 }
@@ -89,6 +90,7 @@ export function streamPrices(
     options: PriceStreamOptions
 ): AsyncGenerator<PriceTick, void, undefined> {
     validateOptions(options);
+    rejectSeriesOnlyOptions(options);
     const resolved = resolveOptions(options);
     const source = createTickSource(resolved, Date.now);
     return streamTicks(source, tickLimit(options), resolved.interval);
