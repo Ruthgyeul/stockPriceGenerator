@@ -68,12 +68,14 @@ export function getCandles(options: CandleOptions): CandleResult {
     const start = engine.first();
     let path: number[] = [start.price];
     const timestamps: (number | undefined)[] = [start.timestamp];
+    const haltedPeriods = new Set<number>();
     let tick = 0;
     for (let period = 0; period < resolved.length; period++) {
         for (let step = 0; step < subSteps; step++) {
             tick += 1;
             const point = engine.next(path[tick - 1] ?? start.price, tick, period);
             path.push(point.price);
+            if (point.halted && step === 0) haltedPeriods.add(period);
             if (step === 0 && period > 0) timestamps.push(point.timestamp);
         }
     }
@@ -86,11 +88,14 @@ export function getCandles(options: CandleOptions): CandleResult {
         const prices = path.slice(period * subSteps, (period + 1) * subSteps + 1);
         const open = prices[0] ?? 0;
         const close = prices[prices.length - 1] ?? open;
-        const volume = generateVolume(
-            { open, close, expectedMove },
-            volumeParams,
-            createVolumeRandom(resolved.seed, period)
-        );
+        // A halted candle does not trade.
+        const volume = haltedPeriods.has(period)
+            ? 0
+            : generateVolume(
+                  { open, close, expectedMove },
+                  volumeParams,
+                  createVolumeRandom(resolved.seed, period)
+              );
         const candle: Candle = {
             open,
             high: Math.max(...prices),

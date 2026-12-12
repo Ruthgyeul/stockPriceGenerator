@@ -11,6 +11,7 @@ import { isTickSizePreset, TICK_SIZE_PRESET_NAMES } from '../format/tickSize';
 import { isScenario, SCENARIO_NAMES } from '../scenarios/presets';
 import { INNOVATIONS } from '../random/innovations';
 import { DEFAULTS } from './defaults';
+import { validateEvents } from '../events/validate';
 
 // Option errors fail fast and synchronously, before any price is generated.
 
@@ -258,6 +259,7 @@ export function validateOptions(options: StockPriceOptions): void {
     checkDate('startDate', options.startDate);
     checkCalendar(options);
     checkTickSize(options);
+    validateEvents(options);
     checkOneOf('dataType', options.dataType, DATA_TYPES, (value) =>
         DATA_TYPES.some((type) => type === value)
     );

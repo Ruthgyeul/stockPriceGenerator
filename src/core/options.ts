@@ -14,6 +14,7 @@ import { toTickSizeFunction } from '../format/tickSize';
 import type { TickSizeFunction } from '../format/tickSize';
 import { applyScenario } from '../scenarios/presets';
 import type { Innovations } from '../random/innovations';
+import type { PriceEvent } from '../events/events';
 
 /**
  * Options with every default applied. The engine only ever reads resolved options,
@@ -50,6 +51,8 @@ export interface ResolvedOptions {
     dailyPriceLimit: number | undefined;
     /** Price the series must end at, or undefined to let it end anywhere. */
     endPrice: number | undefined;
+    /** Scheduled shocks and halts, in the order given. */
+    events: readonly PriceEvent[];
     longTermMean: number;
     reversionSpeed: number;
     jumpIntensity: number;
@@ -92,6 +95,7 @@ export function resolveOptions(given: StockPriceOptions): ResolvedOptions {
         step: options.step,
         dailyPriceLimit: options.dailyPriceLimit,
         endPrice: options.endPrice,
+        events: options.events ?? [],
         tickSize: options.tickSize === undefined ? undefined : toTickSizeFunction(options.tickSize),
         longTermMean: options.longTermMean ?? options.startPrice,
         reversionSpeed: options.reversionSpeed ?? DEFAULTS.reversionSpeed,

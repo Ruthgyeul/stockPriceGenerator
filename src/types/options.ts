@@ -4,8 +4,19 @@ import type { TickSizeFunction, TickSizePreset } from '../format/tickSize';
 import type { PriceTick } from './tick';
 import type { Scenario } from '../scenarios/presets';
 import type { Innovations } from '../random/innovations';
+import type { HaltEvent, PriceEvent, ShockEvent } from '../events/events';
 
-export type { Algorithm, Innovations, Scenario, TickSizeFunction, TickSizePreset, Timeframe };
+export type {
+    Algorithm,
+    HaltEvent,
+    Innovations,
+    PriceEvent,
+    ShockEvent,
+    Scenario,
+    TickSizeFunction,
+    TickSizePreset,
+    Timeframe
+};
 
 /** A fixed tick, an exchange preset, or a function returning the tick at a price. */
 export type TickSize = number | TickSizePreset | TickSizeFunction;
@@ -166,6 +177,13 @@ export interface StockPriceOptions {
      * `dailyPriceLimit`, and must lie inside `min` and `max`.
      */
     endPrice?: number;
+    /**
+     * Scheduled market events: `{ type: 'shock', at: 30, change: -0.2 }` drops the
+     * price 20% at index 30, and `{ type: 'halt', date: '2026-03-02', duration: 3 }`
+     * freezes it for three periods from that date. Shocks pass through limits, bounds,
+     * and formatting like any other move.
+     */
+    events?: readonly PriceEvent[];
     /**
      * Price model.
      * @defaultValue 'RandomWalk'

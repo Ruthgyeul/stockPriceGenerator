@@ -9,11 +9,14 @@ import { clampToBand, createPriceLimit, intersectBounds } from '../constraints/p
 import { applyFormatters, buildFormatters } from '../format/pipeline';
 import type { PriceFormatter } from '../format/pipeline';
 import { createClock } from '../calendar/clock';
+import { createEventSchedule } from '../events/events';
 
 /** A generated price and, when `startDate` is set, when it happens. */
 export interface PricePoint {
     price: number;
     timestamp: number | undefined;
+    /** Whether a halt event kept the price unchanged. */
+    halted: boolean;
 }
 
 /**
@@ -46,6 +49,7 @@ export function createPriceEngine(options: ResolvedOptions): PriceEngine {
             : createPriceLimit(options.dailyPriceLimit, options.decimals);
     const dt = 1 / options.stepsPerYear;
     const state = model.createState?.(options) ?? {};
+    const events = createEventSchedule(options.events);
 
     // Order: price limit, then min/max and delisting, then output formatting.
     const finalize = (
@@ -62,12 +66,16 @@ export function createPriceEngine(options: ResolvedOptions): PriceEngine {
         first: () => {
             const price = finalize(options.startPrice, options.seed, undefined);
             limit?.start(price, clock.dayAt(0));
-            return { price, timestamp: clock.timestampAt(0) };
+            return { price, timestamp: clock.timestampAt(0), halted: false };
         },
 
         next: (currentPrice, tick, period = tick) => {
             const tickSeed = options.seed !== undefined ? options.seed + tick : undefined;
             const band = limit?.bandAt(clock.dayAt(period), currentPrice);
+            const timestamp = clock.timestampAt(period);
+            const effect = events?.effectAt(period, timestamp);
+            if (effect?.halted) return { price: currentPrice, timestamp, halted: true };
+
             const random = createTickRandom(tickSeed);
             const shock = createShockSource(
                 options.innovations,
@@ -75,8 +83,10 @@ export function createPriceEngine(options: ResolvedOptions): PriceEngine {
                 random,
                 () => createShapeRandom(options.seed, tick)
             );
-            const raw = model.step(currentPrice, options, { dt, random, shock, state });
-            return { price: finalize(raw, tickSeed, band), timestamp: clock.timestampAt(period) };
+            const raw =
+                model.step(currentPrice, options, { dt, random, shock, state }) *
+                (effect?.multiplier ?? 1);
+            return { price: finalize(raw, tickSeed, band), timestamp, halted: false };
         },
 
         format: (price) => {
