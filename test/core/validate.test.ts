@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { getStockPrices, getContStockPrices } from '../src';
+import { getStockPrices, getContStockPrices } from '../../src';
 
 describe('input validation', () => {
     test('throws for a negative startPrice', () => {
