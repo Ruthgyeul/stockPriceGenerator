@@ -4,6 +4,7 @@ import { resolveOptions } from '../core/options';
 import { rejectSeriesOnlyOptions, validateOptions } from '../core/validate';
 import { createTickSource } from '../core/ticks';
 import type { TickSource } from '../core/ticks';
+import { createTicker } from '../core/ticker';
 
 /** A tick of one symbol, as sent to clients of the mock server. */
 export interface SymbolTick extends PriceTick {
@@ -53,8 +54,6 @@ export function createPriceFeed({
     const listeners = new Set<FeedListener>();
     const ticks: SymbolTick[] = [{ ...source.first(), symbol }];
     let produced = 1;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let dueAt = 0;
 
     const record = (tick: SymbolTick): void => {
         ticks.push(tick);
@@ -68,26 +67,15 @@ export function createPriceFeed({
         }
     };
 
-    // Ticks are due at fixed slots so slow listeners do not add drift; after a stall
-    // the schedule restarts from now instead of bursting the missed ticks.
-    const schedule = (): void => {
-        if (produced >= limit) {
-            timer = undefined;
-            return;
+    const ticker = createTicker(resolved.interval, () => {
+        try {
+            record({ ...source.next(), symbol });
+            produced += 1;
+        } catch (error) {
+            onError(error);
         }
-        const now = Date.now();
-        dueAt =
-            dueAt + resolved.interval <= now ? now + resolved.interval : dueAt + resolved.interval;
-        timer = setTimeout(() => {
-            try {
-                record({ ...source.next(), symbol });
-                produced += 1;
-            } catch (error) {
-                onError(error);
-            }
-            schedule();
-        }, dueAt - now);
-    };
+        if (produced >= limit) ticker.stop();
+    });
 
     return {
         symbol,
@@ -100,13 +88,10 @@ export function createPriceFeed({
             };
         },
         start() {
-            if (timer) return;
-            dueAt = Date.now();
-            schedule();
+            if (produced < limit) ticker.start();
         },
         stop() {
-            clearTimeout(timer);
-            timer = undefined;
+            ticker.stop();
             listeners.clear();
         }
     };
