@@ -1,23 +1,27 @@
 import type { Candle, CandleOptions, CandleResult } from '../types';
 import { resolveOptions } from '../core/options';
-import { validateOptions } from '../core/validate';
+import { checkNumber, validateOptions } from '../core/validate';
 import { createPriceEngine } from '../core/engine';
 import { DEFAULTS } from '../core/defaults';
 import { StockPriceOptionsError } from '../core/errors';
 import { MAX_LENGTH } from '../core/constants';
+import { createVolumeRandom } from '../random/rng';
+import { generateVolume } from './volume';
 
 /** Largest `subSteps` accepted. */
 export const MAX_SUB_STEPS = 1000;
 
 function validateCandleOptions(options: CandleOptions): void {
+    checkNumber(options, 'subSteps', {
+        min: 1,
+        max: MAX_SUB_STEPS,
+        integer: true,
+        expected: `an integer from 1 to ${MAX_SUB_STEPS}`
+    });
+    checkNumber(options, 'baseVolume', { min: 0, expected: 'a non-negative number' });
+    checkNumber(options, 'volumeVolatility', { min: 0, expected: 'a non-negative number' });
+
     const { subSteps = DEFAULTS.subSteps, length = DEFAULTS.length } = options;
-    if (!Number.isInteger(subSteps) || subSteps < 1 || subSteps > MAX_SUB_STEPS) {
-        throw new StockPriceOptionsError(
-            'OUT_OF_RANGE',
-            'subSteps',
-            `subSteps must be an integer from 1 to ${MAX_SUB_STEPS}`
-        );
-    }
     if (length * subSteps > MAX_LENGTH) {
         throw new StockPriceOptionsError(
             'OUT_OF_RANGE',
@@ -31,6 +35,7 @@ function validateCandleOptions(options: CandleOptions): void {
  * Generates OHLC candles. Each candle simulates `subSteps` prices with the same engine
  * as {@link getStockPrices} (so models, bounds, ticks, and limits all apply), with
  * each step `1 / subSteps` of the timeframe. Each candle opens at the previous close.
+ * Volume uses its own random stream, so it never changes the prices of a seed.
  *
  * @param options - Candle options; `length` is the number of candles.
  * @throws StockPriceOptionsError when an option is invalid.
@@ -50,6 +55,12 @@ export function getCandles(options: CandleOptions): CandleResult {
         ...resolved,
         stepsPerYear: resolved.stepsPerYear * subSteps
     });
+
+    const volumeParams = {
+        baseVolume: options.baseVolume ?? DEFAULTS.baseVolume,
+        volumeVolatility: options.volumeVolatility ?? DEFAULTS.volumeVolatility
+    };
+    const expectedMove = resolved.volatility * Math.sqrt(1 / resolved.stepsPerYear);
 
     const candles: Candle[] = [];
     const start = engine.first();
@@ -71,7 +82,12 @@ export function getCandles(options: CandleOptions): CandleResult {
             low = Math.min(low, price);
         }
 
-        const candle: Candle = { open, high, low, close: price };
+        const volume = generateVolume(
+            { open, close: price, expectedMove },
+            volumeParams,
+            createVolumeRandom(resolved.seed, period)
+        );
+        const candle: Candle = { open, high, low, close: price, volume };
         if (timestamp !== undefined) candle.timestamp = timestamp;
         candles.push(candle);
     }

@@ -11,11 +11,13 @@ import { isTickSizePreset, TICK_SIZE_PRESET_NAMES } from '../format/tickSize';
 
 // Option errors fail fast and synchronously, before any price is generated.
 
-type NumericOption = {
-    [K in keyof StockPriceOptions]-?: StockPriceOptions[K] extends number | undefined ? K : never;
-}[keyof StockPriceOptions];
+/** Keys of `T` whose values are optional numbers. */
+type NumericKey<T> = {
+    [K in keyof T]-?: T[K] extends number | undefined ? K : never;
+}[keyof T] &
+    string;
 
-interface NumberRule {
+export interface NumberRule {
     /** Smallest allowed value. */
     min?: number;
     /** Whether `min` itself is excluded. */
@@ -36,8 +38,12 @@ function fail(code: StockPriceOptionsError['code'], option: string, message: str
     throw new StockPriceOptionsError(code, option, message);
 }
 
-// Checks an optional numeric option. Undefined values are skipped so defaults apply.
-function checkNumber(options: StockPriceOptions, name: NumericOption, rule: NumberRule): void {
+/** Checks an optional numeric option. Undefined values are skipped so defaults apply. */
+export function checkNumber<T extends object>(
+    options: T,
+    name: NumericKey<T>,
+    rule: NumberRule
+): void {
     const value: unknown = options[name];
     if (value === undefined) return;
 

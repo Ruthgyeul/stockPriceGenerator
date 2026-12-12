@@ -25,6 +25,17 @@ export function createTickRandom(seed: number | undefined): RandomSource {
 // consume (seed + tick, seed + tick + 1, ...).
 const AUXILIARY_SEED_OFFSET = 2 ** 32;
 
+// Volume draws use their own range of seeds, past the auxiliary ones, so adding
+// volume never changes the prices of a seeded series.
+const VOLUME_SEED_OFFSET = 2 * AUXILIARY_SEED_OFFSET;
+const DRAWS_PER_VOLUME = 2;
+
+/** Random source for the volume of one candle. Without a seed it uses Math.random. */
+export function createVolumeRandom(seed: number | undefined, candle: number): RandomSource {
+    if (seed === undefined) return mathRandom;
+    return createTickRandom(seed + VOLUME_SEED_OFFSET + candle * DRAWS_PER_VOLUME);
+}
+
 /**
  * Random source for auxiliary draws at the given tick seed.
  * Without a seed it falls back to Math.random.

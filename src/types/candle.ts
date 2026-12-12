@@ -10,6 +10,8 @@ export interface Candle {
     low: number;
     /** Price at the end of the bar. */
     close: number;
+    /** Shares traded in the bar; larger moves trade more. */
+    volume: number;
     /** Epoch milliseconds of the bar's start, present when `startDate` is set. */
     timestamp?: number;
 }
@@ -27,6 +29,14 @@ export interface CandleOptions extends Omit<
      * @defaultValue 20
      */
     subSteps?: number;
+    /** Average volume of a candle. @defaultValue 1000000 */
+    baseVolume?: number;
+    /**
+     * Log-normal spread of volume around `baseVolume`; 0 makes volume depend only on
+     * the size of each candle's move.
+     * @defaultValue 0.5
+     */
+    volumeVolatility?: number;
 }
 
 /** Result of {@link getCandles}. */

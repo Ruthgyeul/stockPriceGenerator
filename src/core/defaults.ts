@@ -6,6 +6,8 @@ import type { DataType } from '../types';
 export const DEFAULTS = {
     length: 100,
     subSteps: 20,
+    baseVolume: 1_000_000,
+    volumeVolatility: 0.5,
     volatility: 0.1,
     drift: 0.05,
     algorithm: 'RandomWalk' as Algorithm,
