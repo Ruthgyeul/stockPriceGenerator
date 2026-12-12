@@ -37,7 +37,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "commitlint": "commitlint --from HEAD~1 --to HEAD",
-    "prepare": "npm run build"
+    "prepare": "npm run build",
+    "check:package": "attw --pack . && publint"
   },
   "repository": {
     "type": "git",
@@ -63,6 +64,7 @@
     "finance"
   ],
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
@@ -71,6 +73,7 @@
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
     "prettier": "^3.10.2",
+    "publint": "^0.3.25",
     "tsup": "^9.0.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0",
