@@ -17,6 +17,16 @@
         "default": "./dist/index.js"
       }
     },
+    "./adapters": {
+      "import": {
+        "types": "./dist/adapters.d.mts",
+        "default": "./dist/adapters.mjs"
+      },
+      "require": {
+        "types": "./dist/adapters.d.ts",
+        "default": "./dist/adapters.js"
+      }
+    },
     "./package.json": "./package.json"
   },
   "sideEffects": false,
@@ -38,7 +48,7 @@
     "test:coverage": "vitest run --coverage",
     "commitlint": "commitlint --from HEAD~1 --to HEAD",
     "prepare": "npm run build",
-    "check:package": "attw --pack . && publint"
+    "check:package": "attw --pack . --profile node16 && publint"
   },
   "repository": {
     "type": "git",
