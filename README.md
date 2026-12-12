@@ -29,10 +29,10 @@ npm install stockprice-generator
 ### CommonJS
 
 ```javascript
-const { getStockPrices, getContStockPrices } = require('stockprice-generator');
+const { getStockPrices } = require('stockprice-generator');
 
 // Generate an array of stock prices
-const result = getContStockPrices({
+const result = getStockPrices({
   startPrice: 10000,
   length: 100,
   volatility: 0.1,
@@ -47,7 +47,7 @@ console.log(result.price); // Current price (last price in the array)
 ### ES Modules
 
 ```javascript
-import { getStockPrices, getContStockPrices } from 'stockprice-generator';
+import { getStockPrices } from 'stockprice-generator';
 
 // Generate an array of stock prices
 const result = getStockPrices({
@@ -93,18 +93,18 @@ console.log(`Previous price: ${generator.getPreviousPrice()}`);
 ### Continuous Generation (ES Modules)
 
 ```javascript
-import { getStockPrices } from 'stockprice-generator';
+import { getContStockPrices } from 'stockprice-generator';
 
 // Create a continuous generator that emits prices every 60 seconds
-const generator = getStockPrices({
-    startPrice: 10000,
-    volatility: 0.1,
-    drift: 0.05,
-    algorithm: 'RandomWalk',
-    interval: 60000, // 60 seconds
-    onPrice: (price: number, previousPrice: number | null) => {
-        console.log(`New price: ${price} (was ${previousPrice})`);
-    }
+const generator = getContStockPrices({
+  startPrice: 10000,
+  volatility: 0.1,
+  drift: 0.05,
+  algorithm: 'RandomWalk',
+  interval: 60000, // 60 seconds
+  onPrice: (price, previousPrice) => {
+    console.log(`New price: ${price} (was ${previousPrice})`);
+  }
 });
 
 // Start the generator
