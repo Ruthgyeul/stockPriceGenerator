@@ -5,9 +5,11 @@
 export interface StockPriceGenerator {
     /** Fires `onStart` and starts producing prices. Does nothing while running. */
     start: () => void;
-    /** Stops producing prices until `continue()` is called. */
+    /** Stops producing prices until `resume()` is called. */
     pause: () => void;
     /** Resumes a paused generator. Does nothing unless the generator is paused. */
+    resume: () => void;
+    /** Same as `resume()`, kept for compatibility; prefer `resume()` in new code. */
     continue: () => void;
     /** Ends a running or paused run and fires `onStop` and `onComplete`. */
     stop: () => void;

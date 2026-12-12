@@ -107,12 +107,16 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
         }
     }
 
-    // Only a paused run can be continued: before start() or after stop() there is
+    // Only a paused run can be resumed: before start() or after stop() there is
     // nothing to resume, and start() is the way to begin (and fire onStart).
-    continue(): void {
+    resume(): void {
         if (!this.paused) return;
         this.paused = false;
         this.runTimer();
+    }
+
+    continue(): void {
+        this.resume();
     }
 
     // A paused generator is still an active run, so stopping it fires onStop and
@@ -144,7 +148,7 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
  * started. With the same seed it emits the same prices as {@link getStockPrices}.
  *
  * @param options - Generator options; only `startPrice` is required.
- * @returns A generator with start, pause, continue, and stop controls.
+ * @returns A generator with start, pause, resume, and stop controls.
  * @throws StockPriceOptionsError when an option is invalid.
  *
  * @example
