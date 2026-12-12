@@ -17,12 +17,14 @@ export interface PriceBounds {
 export type PriceConstraint = (price: number, random: RandomSource) => number;
 
 /**
- * The bounds in effect for these options: none when delisting is enabled (delisting
- * replaces the bounds) or when min and max are both 0 (unbounded).
+ * The bounds in effect for these options. A bound of 0 means "not set": min alone is a
+ * floor (max becomes Infinity), max alone is a ceiling, and both 0 means unbounded.
+ * Delisting replaces the bounds, so none apply while it is enabled.
  */
 export function activeBounds(options: ResolvedOptions): PriceBounds | undefined {
-    if (options.delisting || (options.min === 0 && options.max === 0)) return undefined;
-    return { min: options.min, max: options.max };
+    const { delisting, min, max } = options;
+    if (delisting || (min === 0 && max === 0)) return undefined;
+    return { min, max: max === 0 ? Infinity : max };
 }
 
 /** Builds the constraints for a set of options, in the order they apply. */

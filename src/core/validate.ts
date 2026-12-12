@@ -129,9 +129,9 @@ export function validateOptions(options: StockPriceOptions): void {
     );
     checkTypes(options);
 
+    // max: 0 means "no upper bound", so only a positive max can conflict with min.
     const { min = 0, max = 0 } = options;
-    // (0, 0) is the documented "unbounded" sentinel, not a real min>max misconfiguration.
-    if (!(min === 0 && max === 0) && min > max) {
+    if (max > 0 && min > max) {
         fail('CONFLICTING_OPTIONS', 'min', 'min must not be greater than max');
     }
 }
