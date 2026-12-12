@@ -1,4 +1,4 @@
-import type { Algorithm } from './models/registry';
+import type { Algorithm } from '../models/registry';
 
 export type { Algorithm };
 
@@ -27,19 +27,4 @@ export interface StockPriceOptions {
     onStop?: () => void; // Callback for when the generator stops
     onComplete?: () => void; // Callback for when the generator completes
     onError?: (error: Error) => void; // Callback for errors
-}
-
-export interface StockPriceResult {
-    data: number[]; // Array of generated stock prices
-    price: number; // Current stock price
-    previousPrice?: number; // Price before the current one (undefined if only one price was generated)
-}
-
-export interface StockPriceGenerator {
-    start: () => void; // Start generating stock prices
-    pause: () => void; // Pause generating stock prices
-    continue: () => void; // Continue generating stock prices
-    stop: () => void; // Stop generating stock prices
-    getCurrentPrice: () => number; // Get the current stock price
-    getPreviousPrice: () => number | null; // Get the price before the current one
 }
