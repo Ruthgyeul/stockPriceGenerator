@@ -91,21 +91,33 @@ generator.stop();
 
 `volatility` and `drift` are annualized rates. Each generated step advances the model by one day of a 365-day year, so `drift: 0.05` means an expected 5% change over 365 steps, independent of the continuous generator's `interval`.
 
+`volatility` is the standard deviation of log returns for `GBM`, `OU`, and the diffusion part of `JumpDiffusion`. `RandomWalk` draws uniform shocks, so its realized volatility is about `volatility / √3` (roughly 58% of the value given).
+
 ### Seeds
 
-Without a `seed`, every call produces a different series. With a `seed`, the same options always produce the same series, in both `getStockPrices` and `getContStockPrices`.
+Without a `seed`, every call produces a different series. With a `seed`, the same options always produce the same series, in both `getStockPrices` and `getContStockPrices`: the continuous generator emits the same prices, tick for tick, as the array after its start price. Seeds must be integers.
 
 ### Bounds
 
 `min` and `max` keep the price inside a range. A price that leaves the range is pulled back inside by a random fraction of the range rather than pinned to the edge. Leaving both at `0` disables bounds.
 
+- An upper bound alone works: `{ max: 11000 }` with `min` left at `0`.
+- A lower bound alone is not supported yet: `min` greater than the default `max: 0` is rejected as an invalid range. Set `max` to a realistic ceiling as well, because the pull-back distance is a fraction of the whole `max - min` range.
+- When `step` is set, prices stay on the step grid inside the bounds.
+
 ### Delisting
 
-With `delisting: true`, a price that falls to or below `0.01` becomes `0` and stays there for the rest of the series.
+With `delisting: true`, a price that falls to or below `0.01` becomes `0` and stays there for the rest of the series. `min` and `max` are ignored while `delisting` is enabled.
 
 ### Output formatting
 
 `dataType: 'float'` rounds prices to two decimals and `dataType: 'int'` to whole numbers. `step` then rounds every price, including the start price, to a multiple of the step.
+
+Because rounded prices feed the next step, a very low `float` price moves in whole cents and can stall when the model's moves are smaller than a cent.
+
+### Errors
+
+`getStockPrices` and `getContStockPrices` throw immediately for an invalid `startPrice`, `length`, or `min`/`max` range. A negative `volatility` makes `getStockPrices` throw; the continuous generator reports it on every tick through `onError`, or through `console.error` when no `onError` is set, and keeps running. Errors thrown inside `onPrice` are reported the same way.
 
 ## API reference
 
@@ -151,14 +163,14 @@ With `delisting: true`, a price that falls to or below `0.01` becomes `0` and st
 
 #### Continuous generator
 
-| Option       | Type                                                     | Default | Description                                     |
-| ------------ | -------------------------------------------------------- | ------- | ----------------------------------------------- |
-| `interval`   | `number`                                                 | `60000` | Milliseconds between prices                     |
-| `onStart`    | `() => void`                                             | (none)  | Called by `start()`                             |
-| `onPrice`    | `(price: number, previousPrice: number \| null) => void` | (none)  | Called with every new price                     |
-| `onStop`     | `() => void`                                             | (none)  | Called when a running or paused generator stops |
-| `onComplete` | `() => void`                                             | (none)  | Called after `onStop`                           |
-| `onError`    | `(error: Error) => void`                                 | (none)  | Called when generating a price fails            |
+| Option       | Type                                                     | Default | Description                                                                       |
+| ------------ | -------------------------------------------------------- | ------- | --------------------------------------------------------------------------------- |
+| `interval`   | `number`                                                 | `60000` | Milliseconds between prices                                                       |
+| `onStart`    | `() => void`                                             | (none)  | Called by `start()`                                                               |
+| `onPrice`    | `(price: number, previousPrice: number \| null) => void` | (none)  | Called with every new price; on the first tick `previousPrice` is the start price |
+| `onStop`     | `() => void`                                             | (none)  | Called when a running or paused generator stops                                   |
+| `onComplete` | `() => void`                                             | (none)  | Called after `onStop`                                                             |
+| `onError`    | `(error: Error) => void`                                 | (none)  | Called when generating a price fails                                              |
 
 ### Generator methods
 
@@ -212,10 +224,10 @@ import { getStockPrices } from 'stockprice-generator';
 // Once the price falls to a near-zero threshold it is set to 0 and stays there
 const result = getStockPrices({
   startPrice: 100,
-  length: 250,
+  length: 365,
   algorithm: 'GBM',
-  drift: -2,
-  volatility: 1.5,
+  drift: -20, // a strongly negative drift so the price collapses within a year
+  volatility: 2,
   delisting: true
 });
 ```
@@ -279,6 +291,8 @@ const result = getStockPrices({
 - **Module formats**: the package ships CommonJS and ES module builds with matching type declarations.
 - **Dependencies**: the package has no runtime dependencies.
 - **Node.js support**: active and maintenance LTS releases are supported; support for a release ends with its end of life.
+- **Seed stability**: within a major version, the same seed and options produce the same series. A major release may change seeded output, and the change is listed in the release notes.
+- **Versioning**: the package follows semantic versioning. Releases and the changelog are generated from conventional commit messages.
 
 ## Contributing
 
