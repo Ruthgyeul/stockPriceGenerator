@@ -7,6 +7,7 @@ import type { PriceConstraint } from '../constraints/pipeline';
 import { applyFormatters, buildFormatters } from '../format/pipeline';
 import type { PriceFormatter } from '../format/pipeline';
 import { STEP_IN_YEARS } from './constants';
+import { StockPriceOptionsError } from './errors';
 
 /**
  * Turns resolved options into prices. Both public APIs drive the same engine, so the
@@ -38,7 +39,11 @@ export function createPriceEngine(options: ResolvedOptions): PriceEngine {
 
         nextPrice: (currentPrice, tick) => {
             if (options.volatility < 0) {
-                throw new Error('Volatility must be a non-negative number');
+                throw new StockPriceOptionsError(
+                    'OUT_OF_RANGE',
+                    'volatility',
+                    'Volatility must be a non-negative number'
+                );
             }
 
             const tickSeed = options.seed !== undefined ? options.seed + tick : undefined;

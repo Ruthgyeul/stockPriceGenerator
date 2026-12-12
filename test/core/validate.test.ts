@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { getStockPrices, getContStockPrices } from '../../src';
+import { getStockPrices, getContStockPrices, StockPriceOptionsError } from '../../src';
 
 describe('input validation', () => {
     test('throws for a negative startPrice', () => {
@@ -37,5 +37,31 @@ describe('input validation', () => {
         expect(() =>
             getStockPrices({ startPrice: 100, length: 5, min: 50, max: 150 })
         ).not.toThrow();
+    });
+});
+
+describe('StockPriceOptionsError', () => {
+    test('carries the option name and an error code', () => {
+        let caught: unknown;
+        try {
+            getStockPrices({ startPrice: -1 });
+        } catch (error) {
+            caught = error;
+        }
+
+        expect(caught).toBeInstanceOf(StockPriceOptionsError);
+        expect(caught).toBeInstanceOf(Error);
+        expect(caught).toMatchObject({
+            name: 'StockPriceOptionsError',
+            code: 'OUT_OF_RANGE',
+            option: 'startPrice',
+            message: 'startPrice must be a non-negative number'
+        });
+    });
+
+    test('reports conflicting bounds with the CONFLICTING_OPTIONS code', () => {
+        expect(() => getStockPrices({ startPrice: 100, min: 200, max: 100 })).toThrow(
+            expect.objectContaining({ code: 'CONFLICTING_OPTIONS', option: 'min' })
+        );
     });
 });
