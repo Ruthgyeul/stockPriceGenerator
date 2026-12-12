@@ -113,6 +113,7 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
     private readonly options: StockPriceOptions; // Options for the generator
     private tick: number; // Number of prices generated so far, used to advance the seed
     private paused = false; // Started and then paused; stop() must still end the run
+    private nextTickAt = 0; // Wall-clock time (ms) the next tick is scheduled for
 
     constructor(options: StockPriceOptions) {
         validateOptions(options);
@@ -190,9 +191,10 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
         });
     }
 
-    // A recursive setTimeout is used instead of setInterval so each tick is scheduled
-    // relative to when the previous one actually finished, avoiding both long-run drift
-    // and pile-ups if a tick (or the event loop) is delayed.
+    // Ticks are chained with setTimeout instead of setInterval so a slow onPrice never
+    // overlaps the next tick. Each delay is measured against a fixed target time
+    // (start + n * interval) rather than "interval after the last tick finished", so the
+    // time spent in a tick does not add up into long-run drift.
     private runTimer(): void {
         if (this.timer) return;
 
@@ -205,10 +207,28 @@ class StockPriceGeneratorImpl implements StockPriceGenerator {
             } catch (error) {
                 this.reportError(error);
             }
-            this.timer = setTimeout(tick, this.interval);
+            this.scheduleNextTick(tick);
         };
 
+        this.nextTickAt = Date.now() + this.interval;
         this.timer = setTimeout(tick, this.interval);
+    }
+
+    private scheduleNextTick(tick: () => void): void {
+        const now = Date.now();
+        this.nextTickAt += this.interval;
+
+        if (this.nextTickAt <= now) {
+            // Fell behind (slow callback or blocked event loop): skip the missed slots
+            // instead of firing them back to back.
+            const missedSlots = Math.floor((now - this.nextTickAt) / this.interval) + 1;
+            this.nextTickAt += missedSlots * this.interval;
+        } else if (this.nextTickAt - now > this.interval) {
+            // The wall clock moved backwards (e.g. an NTP correction): re-anchor to now.
+            this.nextTickAt = now + this.interval;
+        }
+
+        this.timer = setTimeout(tick, this.nextTickAt - now);
     }
 
     // Errors from a tick (including a throwing onPrice) go to onError, or to the console

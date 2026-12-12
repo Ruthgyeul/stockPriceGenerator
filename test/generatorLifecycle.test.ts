@@ -131,4 +131,63 @@ describe('continuous generator lifecycle', () => {
             expect.objectContaining({ message: 'Volatility must be a non-negative number' })
         );
     });
+
+    test('keeps ticks on the interval grid when each tick takes time', () => {
+        const startedAt = Date.now();
+        const tickOffsets: number[] = [];
+        const generator = getContStockPrices({
+            ...baseOptions,
+            onPrice: () => {
+                tickOffsets.push(Date.now() - startedAt);
+                // Simulate 5ms of work inside every tick.
+                vi.setSystemTime(Date.now() + 5);
+            }
+        });
+
+        generator.start();
+        vi.advanceTimersByTime(20 * 100);
+        generator.stop();
+
+        // Tick n fires at n * interval on the wall clock; without compensation the 5ms
+        // of work would push tick n to n * 25.
+        expect(tickOffsets.length).toBeGreaterThanOrEqual(100);
+        expect(tickOffsets).toEqual(tickOffsets.map((_, index) => 20 * (index + 1)));
+    });
+
+    test('skips missed slots instead of bursting after a long tick', () => {
+        const startedAt = Date.now();
+        const tickOffsets: number[] = [];
+        const generator = getContStockPrices({
+            ...baseOptions,
+            onPrice: () => {
+                tickOffsets.push(Date.now() - startedAt);
+                if (tickOffsets.length === 1) {
+                    // One tick blocks for 3.5 intervals.
+                    vi.setSystemTime(Date.now() + 70);
+                }
+            }
+        });
+
+        generator.start();
+        vi.advanceTimersByTime(20 * 10);
+        generator.stop();
+
+        expect(tickOffsets.slice(0, 3)).toEqual([20, 100, 120]);
+    });
+
+    test('re-anchors the schedule when the wall clock moves backwards', () => {
+        const onPrice = vi.fn(() => {
+            if (onPrice.mock.calls.length === 1) {
+                vi.setSystemTime(Date.now() - 60_000);
+            }
+        });
+        const generator = getContStockPrices({ ...baseOptions, onPrice });
+
+        generator.start();
+        vi.advanceTimersByTime(20 * 3);
+        generator.stop();
+
+        // Without re-anchoring the second tick would wait a full minute.
+        expect(onPrice).toHaveBeenCalledTimes(3);
+    });
 });
