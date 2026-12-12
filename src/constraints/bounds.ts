@@ -1,4 +1,3 @@
-import { mathRandom } from '../random/rng';
 import type { RandomSource } from '../random/rng';
 import { BOUNDS_PULLBACK_FRACTION } from '../core/constants';
 
@@ -6,12 +5,7 @@ import { BOUNDS_PULLBACK_FRACTION } from '../core/constants';
 // range (instead of being snapped straight to the boundary) so a bounded walk doesn't
 // flatline on min/max every time it overshoots, then hard-clamped as a final guarantee.
 // The pullback fraction comes from `random` so seeded series stay reproducible.
-export function minMaxCheck(
-    min: number,
-    max: number,
-    price: number,
-    random: RandomSource = mathRandom
-): number {
+export function applyBounds(price: number, min: number, max: number, random: RandomSource): number {
     if (min === 0 && max === 0) {
         return price;
     }

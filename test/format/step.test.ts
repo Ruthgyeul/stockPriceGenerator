@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { applyStep, decimalPlaces } from '../src/utils/applyStep';
-import { getStockPrices } from '../src';
+import { applyStep, decimalPlaces } from '../../src/format/step';
+import { getStockPrices } from '../../src';
 
 describe('applyStep', () => {
     test('rounds to the nearest multiple of the step', () => {

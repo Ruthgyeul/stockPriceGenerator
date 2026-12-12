@@ -1,19 +1,13 @@
 import type { StockPriceOptions, StockPriceResult, StockPriceGenerator } from './types';
 import { algorithms } from './utils/algorithm/algorithms';
-import { minMaxCheck } from './utils/minMaxCheck';
-import { killStock } from './utils/killStock';
 import { createAuxiliaryRandom } from './random/rng';
-import { applyStep } from './utils/applyStep';
+import { applyConstraints, buildConstraints } from './constraints/pipeline';
+import { applyFormatters, buildFormatters } from './format/pipeline';
+import { applyStep } from './format/step';
+import { activeBounds } from './constraints/pipeline';
 import { resolveOptions } from './core/options';
 import type { ResolvedOptions } from './core/options';
 import { validateOptions } from './utils/validateOptions';
-import { outputType } from './utils/outputType';
-
-// True when min/max bounds are in effect: bounds are ignored once delisting is
-// enabled, and (0, 0) means "unbounded".
-function hasBounds(options: ResolvedOptions): boolean {
-    return !options.delisting && !(options.min === 0 && options.max === 0);
-}
 
 // Single source of truth for "what's the next price" used by both the one-shot
 // array generator and the continuous generator, so the two APIs can't drift apart.
@@ -44,7 +38,7 @@ function computeNextPrice(currentPrice: number, options: ResolvedOptions, tick: 
 
     // Apply step size discretization if specified, keeping the result inside the bounds.
     if (step && step > 0) {
-        nextPrice = applyStep(nextPrice, step, hasBounds(options) ? { min, max } : undefined);
+        nextPrice = applyStep(nextPrice, step, activeBounds(options));
     }
 
     return nextPrice;
@@ -53,17 +47,12 @@ function computeNextPrice(currentPrice: number, options: ResolvedOptions, tick: 
 // The first value of a series goes through the same constraints and formatting as
 // every generated tick, so it never shows more precision than the rest of the data.
 function computeStartPrice(options: ResolvedOptions): number {
-    const { startPrice, seed, min, max, delisting, dataType, step } = options;
-
-    const constrained = delisting
-        ? killStock(startPrice)
-        : minMaxCheck(min, max, startPrice, createAuxiliaryRandom(seed));
-    const formatted = outputType(constrained, dataType);
-
-    if (step && step > 0) {
-        return applyStep(formatted, step, hasBounds(options) ? { min, max } : undefined);
-    }
-    return formatted;
+    const constrained = applyConstraints(
+        options.startPrice,
+        buildConstraints(options),
+        createAuxiliaryRandom(options.seed)
+    );
+    return applyFormatters(constrained, buildFormatters(options));
 }
 
 class StockPriceGeneratorImpl implements StockPriceGenerator {

@@ -1,9 +1,9 @@
 import type { AlgorithmParams } from './algorithmParams';
 import { createAuxiliaryRandom, createTickRandom } from '../../random/rng';
 import { standardNormal } from '../../random/gaussian';
-import { minMaxCheck } from '../minMaxCheck';
-import { killStock } from '../killStock';
-import { outputType } from '../outputType';
+import { applyBounds } from '../../constraints/bounds';
+import { applyDelisting } from '../../constraints/delisting';
+import { roundToDataType } from '../../format/decimals';
 import { STEP_IN_YEARS } from '../../core/constants';
 import { DEFAULTS } from '../../core/defaults';
 
@@ -44,12 +44,12 @@ export function JumpDiffusion({
     // Check if delisting is enabled
     if (delisting) {
         // Delisting logic
-        nextPrice = killStock(nextPrice);
+        nextPrice = applyDelisting(nextPrice, DEFAULTS.delistingThreshold);
     } else {
         // Check min and max limits
-        nextPrice = minMaxCheck(min, max, nextPrice, createAuxiliaryRandom(seed));
+        nextPrice = applyBounds(nextPrice, min, max, createAuxiliaryRandom(seed));
     }
 
     // Output with specified data type
-    return outputType(nextPrice, dataType);
+    return roundToDataType(nextPrice, dataType);
 }

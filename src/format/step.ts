@@ -1,7 +1,4 @@
-export interface PriceBounds {
-    min: number;
-    max: number;
-}
+import type { PriceBounds } from '../constraints/pipeline';
 
 // Tolerance for float division when locating the step multiples at the bounds,
 // e.g. 100.3 / 0.1 evaluates to 1002.9999999999999 rather than 1003.
