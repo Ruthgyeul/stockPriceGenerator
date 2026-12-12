@@ -1,10 +1,19 @@
 import type { AlgorithmParams } from './algorithmParams';
 import { seededRandom } from '../seed';
-import { minMaxCheck} from '../minMaxCheck';
-import { killStock } from "../killStock";
-import { outputType } from "../outputType";
+import { minMaxCheck } from '../minMaxCheck';
+import { killStock } from '../killStock';
+import { outputType } from '../outputType';
 
-export function GBM({ currentPrice, volatility, drift, seed = (Date.now() + new Date().getMilliseconds()), min = 0, max = 0, delisting = false, dataType = 'float' }: AlgorithmParams): number {
+export function GBM({
+    currentPrice,
+    volatility,
+    drift,
+    seed = Date.now() + new Date().getMilliseconds(),
+    min = 0,
+    max = 0,
+    delisting = false,
+    dataType = 'float'
+}: AlgorithmParams): number {
     const dt = 1 / 365;
 
     const u1 = seededRandom(seed);
@@ -12,8 +21,7 @@ export function GBM({ currentPrice, volatility, drift, seed = (Date.now() + new 
     const z = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2); // standard normal
 
     const change = Math.exp(
-        (drift - 0.5 * volatility * volatility) * dt +
-        volatility * Math.sqrt(dt) * z
+        (drift - 0.5 * volatility * volatility) * dt + volatility * Math.sqrt(dt) * z
     );
 
     let nextPrice = currentPrice * change;

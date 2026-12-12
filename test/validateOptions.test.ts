@@ -33,6 +33,8 @@ describe('input validation', () => {
     });
 
     test('does not throw for valid options', () => {
-        expect(() => getStockPrices({ startPrice: 100, length: 5, min: 50, max: 150 })).not.toThrow();
+        expect(() =>
+            getStockPrices({ startPrice: 100, length: 5, min: 50, max: 150 })
+        ).not.toThrow();
     });
 });

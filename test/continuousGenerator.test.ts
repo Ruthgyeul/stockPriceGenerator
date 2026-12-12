@@ -105,20 +105,23 @@ describe('Continuous generator - determinism and validation', () => {
 
         generator.start();
 
-        setTimeout(() => {
-            generator.stop();
+        setTimeout(
+            () => {
+                generator.stop();
 
-            expect(tickTimestamps.length).toBeGreaterThanOrEqual(2);
+                expect(tickTimestamps.length).toBeGreaterThanOrEqual(2);
 
-            for (let i = 1; i < tickTimestamps.length; i++) {
-                const gap = tickTimestamps[i]! - tickTimestamps[i - 1]!;
-                // Each tick should wait for the previous onPrice to finish before the next
-                // interval starts counting down, so consecutive ticks can't land closer
-                // together than onPrice's own blocking time.
-                expect(gap).toBeGreaterThanOrEqual(onPriceDelay);
-            }
+                for (let i = 1; i < tickTimestamps.length; i++) {
+                    const gap = tickTimestamps[i]! - tickTimestamps[i - 1]!;
+                    // Each tick should wait for the previous onPrice to finish before the next
+                    // interval starts counting down, so consecutive ticks can't land closer
+                    // together than onPrice's own blocking time.
+                    expect(gap).toBeGreaterThanOrEqual(onPriceDelay);
+                }
 
-            done();
-        }, onPriceDelay * 3 + 100);
+                done();
+            },
+            onPriceDelay * 3 + 100
+        );
     });
 });

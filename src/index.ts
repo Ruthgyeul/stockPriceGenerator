@@ -6,254 +6,254 @@ import { killStock } from './utils/killStock';
 import { validateOptions } from './utils/validateOptions';
 
 interface NextPriceParams {
-  currentPrice: number;
-  volatility: number;
-  drift: number;
-  algorithm: AlgorithmType;
-  seed?: number;
-  min: number;
-  max: number;
-  delisting: boolean;
-  dataType: DataType;
-  step?: number;
-  longTermMean?: number;
-  reversionSpeed?: number;
-  jumpIntensity?: number;
-  jumpMean?: number;
-  jumpVolatility?: number;
+    currentPrice: number;
+    volatility: number;
+    drift: number;
+    algorithm: AlgorithmType;
+    seed?: number;
+    min: number;
+    max: number;
+    delisting: boolean;
+    dataType: DataType;
+    step?: number;
+    longTermMean?: number;
+    reversionSpeed?: number;
+    jumpIntensity?: number;
+    jumpMean?: number;
+    jumpVolatility?: number;
 }
 
 // Single source of truth for "what's the next price" used by both the one-shot
 // array generator and the continuous generator, so the two APIs can't drift apart.
 function computeNextPrice(params: NextPriceParams): number {
-  const {
-    currentPrice,
-    volatility,
-    drift,
-    algorithm,
-    seed,
-    min,
-    max,
-    delisting,
-    dataType,
-    step,
-    longTermMean,
-    reversionSpeed,
-    jumpIntensity,
-    jumpMean,
-    jumpVolatility
-  } = params;
+    const {
+        currentPrice,
+        volatility,
+        drift,
+        algorithm,
+        seed,
+        min,
+        max,
+        delisting,
+        dataType,
+        step,
+        longTermMean,
+        reversionSpeed,
+        jumpIntensity,
+        jumpMean,
+        jumpVolatility
+    } = params;
 
-  if (volatility < 0) {
-    throw new Error('Volatility must be a non-negative number');
-  }
+    if (volatility < 0) {
+        throw new Error('Volatility must be a non-negative number');
+    }
 
-  const selectedAlgorithm = algorithms[algorithm];
-  let nextPrice = selectedAlgorithm({
-    currentPrice,
-    volatility,
-    drift,
-    seed,
-    min,
-    max,
-    delisting,
-    dataType,
-    longTermMean,
-    reversionSpeed,
-    jumpIntensity,
-    jumpMean,
-    jumpVolatility
-  });
+    const selectedAlgorithm = algorithms[algorithm];
+    let nextPrice = selectedAlgorithm({
+        currentPrice,
+        volatility,
+        drift,
+        seed,
+        min,
+        max,
+        delisting,
+        dataType,
+        longTermMean,
+        reversionSpeed,
+        jumpIntensity,
+        jumpMean,
+        jumpVolatility
+    });
 
-  // Apply step size discretization if specified
-  if (step && step > 0) {
-    nextPrice = Math.round(nextPrice / step) * step;
-  }
+    // Apply step size discretization if specified
+    if (step && step > 0) {
+        nextPrice = Math.round(nextPrice / step) * step;
+    }
 
-  return nextPrice;
+    return nextPrice;
 }
 
 class StockPriceGeneratorImpl implements StockPriceGenerator {
-  private currentPrice: number; // Current stock price
-  private previousPrice: number | null; // Price before the current one
-  private readonly interval: number; // Interval in milliseconds
-  private timer: ReturnType<typeof setTimeout> | null; // Timer ID
-  private readonly options: StockPriceOptions; // Options for the generator
-  private tick: number; // Number of prices generated so far, used to advance the seed
+    private currentPrice: number; // Current stock price
+    private previousPrice: number | null; // Price before the current one
+    private readonly interval: number; // Interval in milliseconds
+    private timer: ReturnType<typeof setTimeout> | null; // Timer ID
+    private readonly options: StockPriceOptions; // Options for the generator
+    private tick: number; // Number of prices generated so far, used to advance the seed
 
-  constructor(options: StockPriceOptions) {
-    validateOptions(options);
+    constructor(options: StockPriceOptions) {
+        validateOptions(options);
 
-    this.options = {
-      volatility: 0.1,
-      drift: 0.05,
-      algorithm: 'RandomWalk',
-      interval: 60000,
-      ...options
-    };
+        this.options = {
+            volatility: 0.1,
+            drift: 0.05,
+            algorithm: 'RandomWalk',
+            interval: 60000,
+            ...options
+        };
 
-    const { min = 0, max = 0, delisting = false } = this.options;
-    this.currentPrice = delisting
-      ? killStock(this.options.startPrice)
-      : minMaxCheck(min, max, this.options.startPrice);
-    this.previousPrice = null;
-    this.interval = this.options.interval || 60000;
-    this.timer = null;
-    this.tick = 0;
-  }
-
-  generateNextPrice(): number {
-    const {
-      volatility = 0.1,
-      drift = 0.05,
-      algorithm = 'RandomWalk',
-      seed,
-      step,
-      min = 0,
-      max = 0,
-      delisting = false,
-      dataType = 'float',
-      longTermMean,
-      reversionSpeed,
-      jumpIntensity,
-      jumpMean,
-      jumpVolatility
-    } = this.options;
-
-    // Advance the seed every tick; otherwise a fixed seed would make every
-    // continuous tick resolve to the exact same "random" draw forever.
-    this.tick += 1;
-
-    return computeNextPrice({
-      currentPrice: this.currentPrice,
-      volatility,
-      drift,
-      algorithm,
-      seed: seed !== undefined ? seed + this.tick : undefined,
-      min,
-      max,
-      delisting,
-      dataType,
-      step,
-      longTermMean: longTermMean ?? this.options.startPrice,
-      reversionSpeed,
-      jumpIntensity,
-      jumpMean,
-      jumpVolatility
-    });
-  }
-
-  // A recursive setTimeout is used instead of setInterval so each tick is scheduled
-  // relative to when the previous one actually finished, avoiding both long-run drift
-  // and pile-ups if a tick (or the event loop) is delayed.
-  private runTimer(): void {
-    if (this.timer) return;
-
-    const tick = (): void => {
-      try {
-        const nextPrice = this.generateNextPrice();
-        this.previousPrice = this.currentPrice;
-        this.currentPrice = nextPrice;
-        this.options.onPrice?.(this.currentPrice, this.previousPrice);
-      } catch (error) {
-        this.options.onError?.(error as Error);
-      }
-      this.timer = setTimeout(tick, this.interval);
-    };
-
-    this.timer = setTimeout(tick, this.interval);
-  }
-
-  start(): void {
-    if (this.timer) return;
-    this.options.onStart?.();
-    this.runTimer();
-  }
-
-  pause(): void {
-    if (this.timer) {
-      clearTimeout(this.timer);
-      this.timer = null;
+        const { min = 0, max = 0, delisting = false } = this.options;
+        this.currentPrice = delisting
+            ? killStock(this.options.startPrice)
+            : minMaxCheck(min, max, this.options.startPrice);
+        this.previousPrice = null;
+        this.interval = this.options.interval || 60000;
+        this.timer = null;
+        this.tick = 0;
     }
-  }
 
-  continue(): void {
-    this.runTimer();
-  }
+    generateNextPrice(): number {
+        const {
+            volatility = 0.1,
+            drift = 0.05,
+            algorithm = 'RandomWalk',
+            seed,
+            step,
+            min = 0,
+            max = 0,
+            delisting = false,
+            dataType = 'float',
+            longTermMean,
+            reversionSpeed,
+            jumpIntensity,
+            jumpMean,
+            jumpVolatility
+        } = this.options;
 
-  stop(): void {
-    if (this.timer) {
-      clearTimeout(this.timer);
-      this.timer = null;
-      this.options.onStop?.();
-      this.options.onComplete?.();
+        // Advance the seed every tick; otherwise a fixed seed would make every
+        // continuous tick resolve to the exact same "random" draw forever.
+        this.tick += 1;
+
+        return computeNextPrice({
+            currentPrice: this.currentPrice,
+            volatility,
+            drift,
+            algorithm,
+            seed: seed !== undefined ? seed + this.tick : undefined,
+            min,
+            max,
+            delisting,
+            dataType,
+            step,
+            longTermMean: longTermMean ?? this.options.startPrice,
+            reversionSpeed,
+            jumpIntensity,
+            jumpMean,
+            jumpVolatility
+        });
     }
-  }
 
-  getCurrentPrice(): number {
-    return this.currentPrice;
-  }
+    // A recursive setTimeout is used instead of setInterval so each tick is scheduled
+    // relative to when the previous one actually finished, avoiding both long-run drift
+    // and pile-ups if a tick (or the event loop) is delayed.
+    private runTimer(): void {
+        if (this.timer) return;
 
-  getPreviousPrice(): number | null {
-    return this.previousPrice;
-  }
+        const tick = (): void => {
+            try {
+                const nextPrice = this.generateNextPrice();
+                this.previousPrice = this.currentPrice;
+                this.currentPrice = nextPrice;
+                this.options.onPrice?.(this.currentPrice, this.previousPrice);
+            } catch (error) {
+                this.options.onError?.(error as Error);
+            }
+            this.timer = setTimeout(tick, this.interval);
+        };
+
+        this.timer = setTimeout(tick, this.interval);
+    }
+
+    start(): void {
+        if (this.timer) return;
+        this.options.onStart?.();
+        this.runTimer();
+    }
+
+    pause(): void {
+        if (this.timer) {
+            clearTimeout(this.timer);
+            this.timer = null;
+        }
+    }
+
+    continue(): void {
+        this.runTimer();
+    }
+
+    stop(): void {
+        if (this.timer) {
+            clearTimeout(this.timer);
+            this.timer = null;
+            this.options.onStop?.();
+            this.options.onComplete?.();
+        }
+    }
+
+    getCurrentPrice(): number {
+        return this.currentPrice;
+    }
+
+    getPreviousPrice(): number | null {
+        return this.previousPrice;
+    }
 }
 
 export function getStockPrices(options: StockPriceOptions): StockPriceResult {
-  validateOptions(options);
+    validateOptions(options);
 
-  const {
-    startPrice,
-    length = 100,
-    volatility = 0.1,
-    drift = 0.05,
-    algorithm = 'RandomWalk',
-    seed,
-    min = 0,
-    max = 0,
-    delisting = false,
-    dataType = 'float',
-    step,
-    longTermMean,
-    reversionSpeed,
-    jumpIntensity,
-    jumpMean,
-    jumpVolatility
-  } = options;
+    const {
+        startPrice,
+        length = 100,
+        volatility = 0.1,
+        drift = 0.05,
+        algorithm = 'RandomWalk',
+        seed,
+        min = 0,
+        max = 0,
+        delisting = false,
+        dataType = 'float',
+        step,
+        longTermMean,
+        reversionSpeed,
+        jumpIntensity,
+        jumpMean,
+        jumpVolatility
+    } = options;
 
-  let currentPrice = delisting ? killStock(startPrice) : minMaxCheck(min, max, startPrice);
-  const data: number[] = [currentPrice];
+    let currentPrice = delisting ? killStock(startPrice) : minMaxCheck(min, max, startPrice);
+    const data: number[] = [currentPrice];
 
-  for (let i = 1; i < length; i++) {
-    currentPrice = computeNextPrice({
-      currentPrice,
-      volatility,
-      drift,
-      algorithm,
-      seed: seed !== undefined ? seed + i : undefined,
-      min,
-      max,
-      delisting,
-      dataType,
-      step,
-      longTermMean: longTermMean ?? startPrice,
-      reversionSpeed,
-      jumpIntensity,
-      jumpMean,
-      jumpVolatility
-    });
-    data.push(currentPrice);
-  }
+    for (let i = 1; i < length; i++) {
+        currentPrice = computeNextPrice({
+            currentPrice,
+            volatility,
+            drift,
+            algorithm,
+            seed: seed !== undefined ? seed + i : undefined,
+            min,
+            max,
+            delisting,
+            dataType,
+            step,
+            longTermMean: longTermMean ?? startPrice,
+            reversionSpeed,
+            jumpIntensity,
+            jumpMean,
+            jumpVolatility
+        });
+        data.push(currentPrice);
+    }
 
-  return {
-    data,
-    price: currentPrice,
-    previousPrice: data.length > 1 ? data[data.length - 2] : undefined
-  };
+    return {
+        data,
+        price: currentPrice,
+        previousPrice: data.length > 1 ? data[data.length - 2] : undefined
+    };
 }
 
 export function getContStockPrices(options: StockPriceOptions): StockPriceGenerator {
-  return new StockPriceGeneratorImpl(options);
+    return new StockPriceGeneratorImpl(options);
 }
 
 export * from './types';

@@ -69,7 +69,7 @@ describe('JumpDiffusion Algorithm - Stock Price Generator', () => {
 
     test('should round prices to integers if dataType is int', () => {
         const result = getStockPrices({ ...defaultOptions, dataType: 'int' });
-        expect(result.data.every(price => Number.isInteger(price))).toBe(true);
+        expect(result.data.every((price) => Number.isInteger(price))).toBe(true);
     });
 
     test('should apply delisting logic when price collapses', () => {
@@ -82,7 +82,7 @@ describe('JumpDiffusion Algorithm - Stock Price Generator', () => {
             seed: 999
         });
 
-        expect(result.data.some(p => p <= 0)).toBe(true);
+        expect(result.data.some((p) => p <= 0)).toBe(true);
     });
 
     test('should support the JumpDiffusion algorithm with a continuous generator', (done) => {

@@ -65,10 +65,12 @@ describe('GBM Algorithm - Stock Price Generator', () => {
             seed: 123
         });
 
-        const averageReturn = result.data.reduce((acc, val, i, arr) => {
-            if (i === 0) return 0;
-            return acc + Math.log(val / arr[i - 1]!);
-        }, 0) / (result.data.length - 1);
+        const averageReturn =
+            result.data.reduce((acc, val, i, arr) => {
+                if (i === 0) return 0;
+                return acc + Math.log(val / arr[i - 1]!);
+            }, 0) /
+            (result.data.length - 1);
 
         expect(averageReturn).toBeGreaterThan(0);
     });
@@ -106,7 +108,7 @@ describe('GBM Algorithm - Stock Price Generator', () => {
             step: 100
         });
 
-        const allStepAligned = result.data.every(price => price % 100 === 0);
+        const allStepAligned = result.data.every((price) => price % 100 === 0);
         expect(allStepAligned).toBe(true);
     });
 
@@ -120,7 +122,7 @@ describe('GBM Algorithm - Stock Price Generator', () => {
             seed: 999
         });
 
-        const reachedZero = result.data.some(p => p <= 0);
+        const reachedZero = result.data.some((p) => p <= 0);
         expect(reachedZero).toBe(true);
     });
 
@@ -130,7 +132,7 @@ describe('GBM Algorithm - Stock Price Generator', () => {
             dataType: 'int'
         });
 
-        const allIntegers = result.data.every(price => Number.isInteger(price));
+        const allIntegers = result.data.every((price) => Number.isInteger(price));
         expect(allIntegers).toBe(true);
     });
 
@@ -149,10 +151,12 @@ describe('GBM Algorithm - Stock Price Generator', () => {
 
     test('should apply drift parameter correctly', () => {
         const result = getStockPrices({ ...defaultOptions, drift: 0.2, seed: 789 });
-        const avgReturn = result.data.reduce((acc, val, i, arr) => {
-            if (i === 0) return 0;
-            return acc + Math.log(val / arr[i - 1]!);
-        }, 0) / (result.data.length - 1);
+        const avgReturn =
+            result.data.reduce((acc, val, i, arr) => {
+                if (i === 0) return 0;
+                return acc + Math.log(val / arr[i - 1]!);
+            }, 0) /
+            (result.data.length - 1);
         expect(avgReturn).toBeGreaterThan(0);
     });
 
@@ -175,13 +179,13 @@ describe('GBM Algorithm - Stock Price Generator', () => {
 
     test('should respect step size rounding', () => {
         const result = getStockPrices({ ...defaultOptions, step: 500 });
-        const aligned = result.data.every(p => p % 500 === 0);
+        const aligned = result.data.every((p) => p % 500 === 0);
         expect(aligned).toBe(true);
     });
 
     test('should output integers if dataType is int', () => {
         const result = getStockPrices({ ...defaultOptions, dataType: 'int' });
-        const allInts = result.data.every(p => Number.isInteger(p));
+        const allInts = result.data.every((p) => Number.isInteger(p));
         expect(allInts).toBe(true);
     });
 

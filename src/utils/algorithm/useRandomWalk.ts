@@ -2,9 +2,18 @@ import type { AlgorithmParams } from './algorithmParams';
 import { seededRandom } from '../seed';
 import { minMaxCheck } from '../minMaxCheck';
 import { killStock } from '../killStock';
-import { outputType } from "../outputType";
+import { outputType } from '../outputType';
 
-export function RandomWalk({ currentPrice, volatility, drift, seed, min = 0, max = 0, delisting = false, dataType = 'float' }: AlgorithmParams): number {
+export function RandomWalk({
+    currentPrice,
+    volatility,
+    drift,
+    seed,
+    min = 0,
+    max = 0,
+    delisting = false,
+    dataType = 'float'
+}: AlgorithmParams): number {
     const random = seededRandom(seed);
     const epsilon = (random - 0.5) * 2; // scale to [-1, 1]
     const dt = 1 / 365;

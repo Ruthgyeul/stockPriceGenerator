@@ -63,10 +63,12 @@ describe('Random Walk Algorithm - Stock Price Generator', () => {
             seed: 123
         });
 
-        const averageReturn = result.data.reduce((acc, val, i, arr) => {
-            if (i === 0) return 0;
-            return acc + Math.log(val / arr[i - 1]!);
-        }, 0) / (result.data.length - 1);
+        const averageReturn =
+            result.data.reduce((acc, val, i, arr) => {
+                if (i === 0) return 0;
+                return acc + Math.log(val / arr[i - 1]!);
+            }, 0) /
+            (result.data.length - 1);
 
         expect(averageReturn).toBeGreaterThan(0);
     });
@@ -104,7 +106,7 @@ describe('Random Walk Algorithm - Stock Price Generator', () => {
             step: 100
         });
 
-        const allStepAligned = result.data.every(price => price % 100 === 0);
+        const allStepAligned = result.data.every((price) => price % 100 === 0);
         expect(allStepAligned).toBe(true);
     });
 
@@ -114,7 +116,7 @@ describe('Random Walk Algorithm - Stock Price Generator', () => {
             dataType: 'int'
         });
 
-        const allIntegers = result.data.every(price => Number.isInteger(price));
+        const allIntegers = result.data.every((price) => Number.isInteger(price));
         expect(allIntegers).toBe(true);
     });
 
@@ -197,16 +199,18 @@ describe('Random Walk Algorithm - Stock Price Generator', () => {
 
     test('should apply drift parameter correctly', () => {
         const result = getStockPrices({ ...defaultOptions, drift: 0.2, seed: 789 });
-        const avgReturn = result.data.reduce((acc, val, i, arr) => {
-            if (i === 0) return 0;
-            return acc + Math.log(val / arr[i - 1]!);
-        }, 0) / (result.data.length - 1);
+        const avgReturn =
+            result.data.reduce((acc, val, i, arr) => {
+                if (i === 0) return 0;
+                return acc + Math.log(val / arr[i - 1]!);
+            }, 0) /
+            (result.data.length - 1);
         expect(avgReturn).toBeGreaterThan(0);
     });
 
     test('should respect step size rounding', () => {
         const result = getStockPrices({ ...defaultOptions, step: 500 });
-        const aligned = result.data.every(p => p % 500 === 0);
+        const aligned = result.data.every((p) => p % 500 === 0);
         expect(aligned).toBe(true);
     });
 
@@ -245,7 +249,7 @@ describe('Random Walk Algorithm - Stock Price Generator', () => {
             seed: 999
         });
 
-        const reachedZero = result.data.some(p => p <= 0);
+        const reachedZero = result.data.some((p) => p <= 0);
         expect(reachedZero).toBe(true);
     });
 
@@ -259,9 +263,9 @@ describe('Random Walk Algorithm - Stock Price Generator', () => {
             seed: 999
         });
 
-        const firstZeroIndex = result.data.findIndex(p => p === 0);
+        const firstZeroIndex = result.data.findIndex((p) => p === 0);
         expect(firstZeroIndex).toBeGreaterThan(-1);
-        expect(result.data.slice(firstZeroIndex).every(p => p === 0)).toBe(true);
+        expect(result.data.slice(firstZeroIndex).every((p) => p === 0)).toBe(true);
     });
 
     test('should trigger onStart, onStop, onComplete, and onError callbacks', (done) => {
