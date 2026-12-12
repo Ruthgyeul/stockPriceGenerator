@@ -35,9 +35,9 @@
   "author": "Ruthgyeul (https://github.com/Ruthgyeul)",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/Ruthgyeul/stockPriceGenerator.git/issues"
+    "url": "https://github.com/Ruthgyeul/stockPriceGenerator/issues"
   },
-  "homepage": "https://github.com/Ruthgyeul/stockPriceGenerator.git#readme",
+  "homepage": "https://github.com/Ruthgyeul/stockPriceGenerator#readme",
   "keywords": [
     "random",
     "number",
