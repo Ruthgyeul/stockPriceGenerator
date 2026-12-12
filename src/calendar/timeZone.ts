@@ -126,7 +126,3 @@ export function dateKey(local: LocalDateTime): string {
     const pad = (value: number, width: number) => String(value).padStart(width, '0');
     return `${pad(local.year, 4)}-${pad(local.month, 2)}-${pad(local.day, 2)}`;
 }
-
-export function startOfDay(local: LocalDateTime): LocalDateTime {
-    return { ...local, hour: 0, minute: 0, second: 0, millisecond: 0 };
-}

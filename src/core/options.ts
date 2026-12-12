@@ -8,6 +8,8 @@ import type { Timeframe } from '../calendar/timeframe';
 import { deriveStepsPerYear } from '../calendar/stepsPerYear';
 import { createZone, UTC } from '../calendar/timeZone';
 import { toHolidaySet } from '../calendar/holidays';
+import { parseSession } from '../calendar/session';
+import type { Session } from '../calendar/session';
 
 /**
  * Options with every default applied. The engine only ever reads resolved options,
@@ -22,6 +24,8 @@ export interface ResolvedOptions {
     skipWeekends: boolean;
     /** Holidays as YYYY-MM-DD keys in `timeZone`. */
     holidays: ReadonlySet<string>;
+    /** Daily trading session, or undefined to trade around the clock. */
+    session: Session | undefined;
     /** Epoch milliseconds of the start price, or undefined when no timestamps are wanted. */
     startTime: number | undefined;
     volatility: number;
@@ -48,13 +52,16 @@ export function resolveOptions(options: StockPriceOptions): ResolvedOptions {
     const timeframe = options.timeframe ?? DEFAULT_TIMEFRAME;
     const timeZone = options.timeZone ?? UTC;
     const skipWeekends = options.skipWeekends ?? DEFAULTS.skipWeekends;
+    const session = options.tradingHours && parseSession(options.tradingHours);
     return {
         startPrice: options.startPrice,
         length: options.length ?? DEFAULTS.length,
-        stepsPerYear: options.stepsPerYear ?? deriveStepsPerYear({ timeframe, skipWeekends }),
+        stepsPerYear:
+            options.stepsPerYear ?? deriveStepsPerYear({ timeframe, skipWeekends, session }),
         timeframe,
         timeZone,
         skipWeekends,
+        session,
         holidays: toHolidaySet(options.holidays ?? [], createZone(timeZone)),
         startTime: options.startDate === undefined ? undefined : toEpochMs(options.startDate),
         volatility: options.volatility ?? DEFAULTS.volatility,

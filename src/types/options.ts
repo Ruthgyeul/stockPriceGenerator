@@ -6,6 +6,12 @@ export type { Algorithm, Timeframe };
 /** A point in time: a Date, epoch milliseconds, or a string `Date` can parse. */
 export type DateInput = Date | number | string;
 
+/** Daily trading session in local `HH:mm` time; `close` is exclusive and may be `'24:00'`. */
+export interface TradingHours {
+    open: string;
+    close: string;
+}
+
 /**
  * Numeric format of generated prices: `'float'` rounds to two decimals and `'int'`
  * to whole numbers.
@@ -72,6 +78,12 @@ export interface StockPriceOptions {
      * @defaultValue 'UTC'
      */
     timeZone?: string;
+    /**
+     * Daily session, read in `timeZone`. Intraday timestamps stay inside it and resume
+     * at the next trading day's open; daily and weekly timestamps fall on the open.
+     * With no explicit `stepsPerYear`, a day counts only the bars inside the session.
+     */
+    tradingHours?: TradingHours;
     /**
      * Annualized volatility. Must be non-negative.
      * @defaultValue 0.1

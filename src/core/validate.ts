@@ -6,6 +6,7 @@ import { isTimeframe, TIMEFRAME_NAMES } from '../calendar/timeframe';
 import { isDateInput, toEpochMs } from '../calendar/dateInput';
 import { isHolidayInput } from '../calendar/holidays';
 import { isValidTimeZone } from '../calendar/timeZone';
+import { isTradingHours } from '../calendar/session';
 
 // Option errors fail fast and synchronously, before any price is generated.
 
@@ -105,6 +106,13 @@ function checkCalendar(options: StockPriceOptions): void {
             'INVALID_VALUE',
             'holidays',
             'holidays must be an array of YYYY-MM-DD strings, Dates, or epoch milliseconds'
+        );
+    }
+    if (options.tradingHours !== undefined && !isTradingHours(options.tradingHours)) {
+        fail(
+            'INVALID_VALUE',
+            'tradingHours',
+            "tradingHours must be { open, close } in 'HH:mm' with open before close"
         );
     }
 }
