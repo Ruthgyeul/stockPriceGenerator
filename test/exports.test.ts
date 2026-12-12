@@ -11,12 +11,16 @@ describe('package entry', () => {
             'getContStockPrices',
             'getStockPrices',
             'iteratePrices',
+            'logReturns',
+            'maxDrawdown',
+            'realizedVolatility',
+            'simpleReturns',
             'streamPrices'
         ]);
     });
 
     test('exports the Algorithm type for typing options', () => {
-        const algorithms: Algorithm[] = ['RandomWalk', 'GBM', 'OU', 'JumpDiffusion'];
+        const algorithms: Algorithm[] = ['RandomWalk', 'GBM', 'OU', 'JumpDiffusion', 'GARCH'];
         for (const algorithm of algorithms) {
             const options: StockPriceOptions = { startPrice: 100, length: 3, seed: 1, algorithm };
             expect(pkg.getStockPrices(options).data).toHaveLength(3);

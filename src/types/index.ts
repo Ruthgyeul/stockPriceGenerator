@@ -1,7 +1,13 @@
 export type {
     Algorithm,
+    CustomModel,
+    CustomModelContext,
     DataType,
     DateInput,
+    HaltEvent,
+    PriceEvent,
+    ShockEvent,
+    Innovations,
     Scenario,
     StockPriceOptions,
     TickSize,

@@ -1,4 +1,4 @@
-import type { PriceTick } from '../types';
+import type { PriceTick } from '../types/tick';
 import { streamPrices } from './iterators';
 import type { PriceStreamOptions } from './iterators';
 

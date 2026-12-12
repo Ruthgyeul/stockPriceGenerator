@@ -9,9 +9,9 @@ import { standardNormal } from '../random/gaussian';
 const jumpDiffusionStep: ModelStep = (
     price,
     { volatility, drift, jumpIntensity, jumpMean, jumpVolatility },
-    { dt, random }
+    { dt, random, shock }
 ) => {
-    const z = standardNormal(random);
+    const z = shock();
     const diffusion = Math.exp(
         (drift - 0.5 * volatility * volatility) * dt + volatility * Math.sqrt(dt) * z
     );

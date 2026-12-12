@@ -1,4 +1,4 @@
-import type { DateInput } from '../types';
+import type { DateInput } from '../types/options';
 
 /**
  * Converts a date input to epoch milliseconds, or NaN when it does not name a valid

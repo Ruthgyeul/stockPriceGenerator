@@ -47,7 +47,7 @@ describe('numeric option validation', () => {
 describe('enum and type validation', () => {
     test('rejects an unknown algorithm and lists the valid ones', () => {
         expect(withOptions({ algorithm: 'gbm' })).toThrow(
-            "algorithm must be one of 'RandomWalk', 'GBM', 'OU', 'JumpDiffusion'"
+            "algorithm must be one of 'RandomWalk', 'GBM', 'OU', 'JumpDiffusion', 'GARCH'"
         );
     });
 

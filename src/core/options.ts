@@ -1,5 +1,6 @@
-import type { StockPriceOptions, DataType } from '../types';
+import type { StockPriceOptions, DataType } from '../types/options';
 import type { Algorithm } from '../models/registry';
+import type { CustomModel } from '../models/custom';
 import { DEFAULTS } from './defaults';
 import { decimalsForDataType } from '../format/decimals';
 import { toEpochMs } from '../calendar/dateInput';
@@ -13,6 +14,8 @@ import type { Session } from '../calendar/session';
 import { toTickSizeFunction } from '../format/tickSize';
 import type { TickSizeFunction } from '../format/tickSize';
 import { applyScenario } from '../scenarios/presets';
+import type { Innovations } from '../random/innovations';
+import type { PriceEvent } from '../events/events';
 
 /**
  * Options with every default applied. The engine only ever reads resolved options,
@@ -33,7 +36,7 @@ export interface ResolvedOptions {
     startTime: number | undefined;
     volatility: number;
     drift: number;
-    algorithm: Algorithm;
+    algorithm: Algorithm | CustomModel;
     seed: number | undefined;
     min: number;
     max: number;
@@ -49,11 +52,17 @@ export interface ResolvedOptions {
     dailyPriceLimit: number | undefined;
     /** Price the series must end at, or undefined to let it end anywhere. */
     endPrice: number | undefined;
+    /** Scheduled shocks and halts, in the order given. */
+    events: readonly PriceEvent[];
     longTermMean: number;
     reversionSpeed: number;
     jumpIntensity: number;
     jumpMean: number;
     jumpVolatility: number;
+    garchAlpha: number;
+    garchBeta: number;
+    innovations: Innovations;
+    degreesOfFreedom: number;
     interval: number;
 }
 
@@ -87,12 +96,17 @@ export function resolveOptions(given: StockPriceOptions): ResolvedOptions {
         step: options.step,
         dailyPriceLimit: options.dailyPriceLimit,
         endPrice: options.endPrice,
+        events: options.events ?? [],
         tickSize: options.tickSize === undefined ? undefined : toTickSizeFunction(options.tickSize),
         longTermMean: options.longTermMean ?? options.startPrice,
         reversionSpeed: options.reversionSpeed ?? DEFAULTS.reversionSpeed,
         jumpIntensity: options.jumpIntensity ?? DEFAULTS.jumpIntensity,
         jumpMean: options.jumpMean ?? DEFAULTS.jumpMean,
         jumpVolatility: options.jumpVolatility ?? DEFAULTS.jumpVolatility,
+        garchAlpha: options.garchAlpha ?? DEFAULTS.garchAlpha,
+        garchBeta: options.garchBeta ?? DEFAULTS.garchBeta,
+        innovations: options.innovations ?? DEFAULTS.innovations,
+        degreesOfFreedom: options.degreesOfFreedom ?? DEFAULTS.degreesOfFreedom,
         // An interval of 0 falls back to the default, as it always has.
         interval: options.interval || DEFAULTS.interval
     };

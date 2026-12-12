@@ -61,7 +61,7 @@ npm run build
 | Script                  | What it does                                           |
 | ----------------------- | ------------------------------------------------------ |
 | `npm run build`         | Builds CommonJS, ES module, and type outputs to `dist` |
-| `npm run typecheck`     | Type-checks sources and tests                          |
+| `npm run typecheck`     | Type-checks sources, tests, and the demo page          |
 | `npm run lint`          | Runs ESLint                                            |
 | `npm run format`        | Formats files with Prettier                            |
 | `npm run format:check`  | Checks formatting without writing                      |
@@ -69,12 +69,14 @@ npm run build
 | `npm run test:watch`    | Runs tests in watch mode                               |
 | `npm run test:coverage` | Runs tests with coverage thresholds                    |
 | `npm run check:package` | Checks the packed package with attw and publint        |
+| `npm run demo:build`    | Builds the demo page into `site`                       |
+| `npm run demo:serve`    | Serves the demo page locally, rebuilding on reload     |
 
 ## Project structure
 
 ```
 src/
-  index.ts              public entry point: re-exports the API and types, no logic
+  index.ts              main entry point: re-exports the API and types, no logic
   types/                public types: options, results, candles, ticks, generator
   core/
     constants.ts        fixed values (days per year, pull-back fraction, limits)
@@ -84,16 +86,19 @@ src/
     errors.ts           StockPriceOptionsError and its codes
     engine.ts           each price and timestamp: model step, limits, constraints, formatters
     ticks.ts            the tick source shared by the generator, iterators, and streams
+    ticker.ts           drift-free interval timer shared by the server feed and React hook
     series.ts           getStockPrices
     generator.ts        getContStockPrices and the timer-driven generator
   random/
     seed.ts             SplitMix64 hash of a seed
     rng.ts              RandomSource, per-tick and auxiliary sources
     gaussian.ts         standard normal draws
+    innovations.ts      shock sources: normal or variance-scaled Student-t
   models/
-    types.ts            PriceModel, ModelParams, StepContext
+    types.ts            PriceModel, ModelParams, ModelState, StepContext
     registry.ts         every built-in model; the Algorithm type comes from here
-    randomWalk.ts gbm.ts ou.ts jumpDiffusion.ts
+    custom.ts           wraps a user's model function as a PriceModel
+    randomWalk.ts gbm.ts ou.ts jumpDiffusion.ts garch.ts
   constraints/          rules applied after each step (price limits, bounds, delisting)
   format/               output formatting (decimals, step and tick grids) and its pipeline
     presets/            exchange tick-size tables, one file per exchange
@@ -101,19 +106,26 @@ src/
   candles/              getCandles and volume
   streams/              iteratePrices, streamPrices, and createPriceStream
   scenarios/            scenario presets and the endPrice bridge
+  events/               scheduled shock and halt events and their validation
+  stats/                returns, realized volatility, and max drawdown
+  adapters/             chart library adapters (subpath /adapters)
+  server/               mock price server, SSE, and WebSocket (subpath /server)
+  react/                useStockPrice and its controller (subpath /react)
+  cli/                  the stockprice-generator command (bin.ts is the executable)
 test/                   unit tests, mirroring src/
   snapshots/            golden seeded outputs; must not change within a major version
   statistics/           statistical checks for model output
 examples/               runnable scripts that import the built package
+demo/                   the demo page; demo/build.mjs bundles it with esbuild
 ```
 
-Only `src/index.ts` defines the public API. Anything not exported from it is internal and can change without a major release.
+The public API is what `src/index.ts` and the subpath entries (`src/adapters/index.ts`, `src/server/index.ts`, `src/react/index.ts`) export, plus the command line. Anything else is internal and can change without a major release. Each subpath is an entry in `tsup.config.ts` and in the `exports` field of `package.json`; shared code goes into common chunks, so every entry uses the same classes. Subpaths that need a third-party package (`react`, `ws`) declare it as an optional peer dependency, and only that subpath imports it.
 
-The engine runs every price through the same stages: the model's `step` function moves the price, the daily price limit clamps it, the constraints enforce rules such as bounds and delisting, and the formatters round the result. Models never apply constraints or formatting themselves. The engine's clock decides each price's timestamp and trading day, and every API (series, candles, the generator, iterators, and streams) drives the same engine, so they agree for a seed.
+The engine runs every price through the same stages: the model's `step` function moves the price, a scheduled shock scales it (or a halt keeps the previous price), the daily price limit clamps it, the constraints enforce rules such as bounds and delisting, and the formatters round the result. Models never apply constraints or formatting themselves. The engine's clock decides each price's timestamp and trading day, and every API (series, candles, the generator, iterators, and streams) drives the same engine, so they agree for a seed.
 
 ## Adding a model
 
-1. Add `src/models/<model>.ts` with a pure `ModelStep` function `(price, params, { dt, random }) => nextPrice` and export a `PriceModel` with its `name`, the model-specific `parameters` it reads, and the `step`. Draw randomness only from `random` (use `standardNormal(random)` for normal draws) so seeded output stays reproducible.
+1. Add `src/models/<model>.ts` with a `ModelStep` function `(price, params, { dt, random, shock, state }) => nextPrice` and export a `PriceModel` with its `name`, the model-specific `parameters` it reads, and the `step`. Draw the main shock from `shock()` so the `innovations` option applies, and any other randomness from `random`, so seeded output stays reproducible. A model that carries values between steps (such as GARCH's variance) keeps them in `state` and sets their starting values in `createState`.
 2. Add any new parameters to `ModelParams`, `StockPriceOptions`, `ResolvedOptions`, and `DEFAULTS`.
 3. Register the model in `src/models/registry.ts`. The `Algorithm` type and name checks pick it up automatically.
 4. Add `test/models/<model>.test.ts`, golden snapshots in `test/snapshots/`, and a statistical check under `test/statistics/` when the model has a measurable property (volatility, mean reversion, jump frequency).
@@ -129,7 +141,8 @@ To add an exchange tick-size preset, add a `TickSizeTable` under `src/format/pre
 
 - Tests use [Vitest](https://vitest.dev/). Put tests in `test/`, mirroring the `src/` path, with a `.test.ts` suffix.
 - Use a `seed` whenever a test depends on generated values, so it is deterministic.
-- Drive the continuous generator with fake timers (`vi.useFakeTimers()` and `vi.advanceTimersByTime()`) instead of real delays.
+- Drive the continuous generator, tickers, and the React hook with fake timers (`vi.useFakeTimers()` and `vi.advanceTimersByTime()`) instead of real delays. Server tests listen on port `0` and close the server after each test.
+- React tests run in jsdom: start the file with `// @vitest-environment jsdom` and use React Testing Library's `renderHook`.
 - Statistical tests run on large seeded samples and compare against theoretical values with a stated tolerance; explain the tolerance in a comment.
 - Golden snapshots in `test/snapshots/` pin seeded output. A refactor must leave them unchanged; update them (`npx vitest run -u`) only for an intended output change, which is a breaking change.
 - Coverage thresholds are enforced in CI (`vitest.config.mts`). Add tests with new code rather than lowering them.

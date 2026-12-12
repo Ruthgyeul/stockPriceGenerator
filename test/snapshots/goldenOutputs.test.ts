@@ -6,7 +6,7 @@ import type { Algorithm, StockPriceOptions } from '../../src';
 // version (see "Seed stability" in the README); a refactor that changes any of them
 // changes user-visible output. Update them only for an intentional major change.
 
-const ALGORITHMS: Algorithm[] = ['RandomWalk', 'GBM', 'OU', 'JumpDiffusion'];
+const ALGORITHMS: Algorithm[] = ['RandomWalk', 'GBM', 'OU', 'JumpDiffusion', 'GARCH'];
 const SEEDS = [1, 42, 2024];
 
 const SCENARIOS: Record<string, Partial<StockPriceOptions>> = {

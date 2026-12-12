@@ -1,4 +1,4 @@
-import type { TradingHours } from '../types';
+import type { TradingHours } from '../types/options';
 import type { LocalDateTime } from './timeZone';
 
 const MINUTE_MS = 60_000;

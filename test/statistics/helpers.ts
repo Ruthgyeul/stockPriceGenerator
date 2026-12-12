@@ -1,6 +1,7 @@
 import type { RandomSource } from '../../src/random/rng';
 import type { ModelParams, PriceModel } from '../../src/models/types';
 import { DAYS_PER_YEAR } from '../../src/core/constants';
+import { standardNormal } from '../../src/random/gaussian';
 
 // Independent, deterministic uniform source (mulberry32) for testing model formulas.
 // It deliberately does not use the package's seeding so the tests measure the models
@@ -26,7 +27,9 @@ export const BASE_PARAMS: ModelParams = {
     reversionSpeed: 0.15,
     jumpIntensity: 1,
     jumpMean: 0,
-    jumpVolatility: 0.1
+    jumpVolatility: 0.1,
+    garchAlpha: 0.1,
+    garchBeta: 0.85
 };
 
 /** Simulates `steps` raw model steps (no constraints or rounding) from `startPrice`. */
@@ -38,8 +41,12 @@ export function simulatePath(
     const random = createTestRandom(seed);
     const fullParams = { ...BASE_PARAMS, ...params };
     const path = [startPrice];
+    const state = model.createState?.(fullParams) ?? {};
+    const shock = () => standardNormal(random);
     for (let i = 0; i < steps; i++) {
-        path.push(model.step(path[i]!, fullParams, { dt: 1 / DAYS_PER_YEAR, random }));
+        path.push(
+            model.step(path[i]!, fullParams, { dt: 1 / DAYS_PER_YEAR, random, shock, state })
+        );
     }
     return path;
 }

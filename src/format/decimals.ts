@@ -1,4 +1,4 @@
-import type { DataType } from '../types';
+import type { DataType } from '../types/options';
 import { FLOAT_DECIMALS } from '../core/constants';
 
 /** Decimal places a data type implies when `decimals` is not set. */

@@ -3,8 +3,23 @@ import type { Timeframe } from '../calendar/timeframe';
 import type { TickSizeFunction, TickSizePreset } from '../format/tickSize';
 import type { PriceTick } from './tick';
 import type { Scenario } from '../scenarios/presets';
+import type { Innovations } from '../random/innovations';
+import type { CustomModel, CustomModelContext } from '../models/custom';
+import type { HaltEvent, PriceEvent, ShockEvent } from '../events/events';
 
-export type { Algorithm, Scenario, TickSizeFunction, TickSizePreset, Timeframe };
+export type {
+    Algorithm,
+    CustomModel,
+    CustomModelContext,
+    HaltEvent,
+    Innovations,
+    PriceEvent,
+    ShockEvent,
+    Scenario,
+    TickSizeFunction,
+    TickSizePreset,
+    Timeframe
+};
 
 /** A fixed tick, an exchange preset, or a function returning the tick at a price. */
 export type TickSize = number | TickSizePreset | TickSizeFunction;
@@ -166,10 +181,18 @@ export interface StockPriceOptions {
      */
     endPrice?: number;
     /**
-     * Price model.
+     * Scheduled market events: `{ type: 'shock', at: 30, change: -0.2 }` drops the
+     * price 20% at index 30, and `{ type: 'halt', date: '2026-03-02', duration: 3 }`
+     * freezes it for three periods from that date. Shocks pass through limits, bounds,
+     * and formatting like any other move.
+     */
+    events?: readonly PriceEvent[];
+    /**
+     * Price model: a built-in model name, or a function `(price, context) => nextPrice`
+     * that draws randomness only from `context.random` and `context.shock`.
      * @defaultValue 'RandomWalk'
      */
-    algorithm?: Algorithm;
+    algorithm?: Algorithm | CustomModel;
     /**
      * `OU` only: the level the price reverts toward.
      * @defaultValue the start price
@@ -195,6 +218,32 @@ export interface StockPriceOptions {
      * @defaultValue 0.1
      */
     jumpVolatility?: number;
+    /**
+     * `GARCH` only: how strongly a large move raises the next step's volatility.
+     * `garchAlpha + garchBeta` must be below 1.
+     * @defaultValue 0.1
+     */
+    garchAlpha?: number;
+    /**
+     * `GARCH` only: how long high or low volatility persists; closer to
+     * `1 - garchAlpha` means longer volatility regimes.
+     * @defaultValue 0.85
+     */
+    garchBeta?: number;
+    /**
+     * Distribution of the models' random shocks. `'studentT'` gives fat tails: rare
+     * large moves are far more likely than with `'normal'`, at the same volatility.
+     * Applies to `GBM`, `OU`, `JumpDiffusion`, and `GARCH`; `RandomWalk` uses
+     * uniform shocks and rejects it.
+     * @defaultValue 'normal'
+     */
+    innovations?: Innovations;
+    /**
+     * Degrees of freedom of Student-t shocks, above 2. Lower values give fatter tails;
+     * large values approach normal shocks.
+     * @defaultValue 5
+     */
+    degreesOfFreedom?: number;
     /**
      * Continuous generator only: milliseconds between prices.
      * @defaultValue 60000

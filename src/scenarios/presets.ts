@@ -1,16 +1,11 @@
-import type { StockPriceOptions } from '../types';
+import type { StockPriceOptions } from '../types/options';
+import type { Algorithm } from '../models/registry';
 
 /** Option values a scenario sets; anything passed explicitly overrides them. */
 export type ScenarioPreset = Readonly<
-    Pick<
+    { algorithm: Algorithm } & Pick<
         StockPriceOptions,
-        | 'algorithm'
-        | 'drift'
-        | 'volatility'
-        | 'reversionSpeed'
-        | 'jumpIntensity'
-        | 'jumpMean'
-        | 'jumpVolatility'
+        'drift' | 'volatility' | 'reversionSpeed' | 'jumpIntensity' | 'jumpMean' | 'jumpVolatility'
     >
 >;
 

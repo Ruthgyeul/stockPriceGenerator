@@ -3,7 +3,7 @@ import { ALGORITHMS, MODELS, getModel, isAlgorithm } from '../../src/models/regi
 
 describe('model registry', () => {
     test('lists every built-in model under its own name', () => {
-        expect(ALGORITHMS).toEqual(['RandomWalk', 'GBM', 'OU', 'JumpDiffusion']);
+        expect(ALGORITHMS).toEqual(['RandomWalk', 'GBM', 'OU', 'JumpDiffusion', 'GARCH']);
         for (const name of ALGORITHMS) {
             expect(getModel(name).name).toBe(name);
         }
@@ -23,5 +23,6 @@ describe('model registry', () => {
             'jumpMean',
             'jumpVolatility'
         ]);
+        expect(MODELS.GARCH.parameters).toEqual(['garchAlpha', 'garchBeta']);
     });
 });
