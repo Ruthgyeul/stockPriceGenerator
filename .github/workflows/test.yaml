@@ -1,10 +1,16 @@
 name: Node.js Test CI
 
 on:
+  push:
+    branches:
+      - main
   pull_request:
     branches:
       - main
       - develop
+
+permissions:
+  contents: read
 
 jobs:
   Build-Test:
