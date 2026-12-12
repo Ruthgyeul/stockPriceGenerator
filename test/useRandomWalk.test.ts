@@ -1,3 +1,4 @@
+import { describe, expect, test, vi } from 'vitest';
 import { getStockPrices, getContStockPrices, StockPriceOptions } from '../src';
 
 describe('Random Walk Algorithm - Stock Price Generator', () => {
@@ -127,62 +128,66 @@ describe('Random Walk Algorithm - Stock Price Generator', () => {
         expect(generator).toHaveProperty('getCurrentPrice');
     });
 
-    test('should generate new prices when started', (done) => {
-        const generator = getContStockPrices(defaultOptions);
-        const initialPrice = generator.getCurrentPrice();
+    test('should generate new prices when started', () =>
+        new Promise<void>((done) => {
+            const generator = getContStockPrices(defaultOptions);
+            const initialPrice = generator.getCurrentPrice();
 
-        generator.start();
+            generator.start();
 
-        setTimeout(() => {
-            const newPrice = generator.getCurrentPrice();
-            expect(newPrice).not.toBe(initialPrice);
+            setTimeout(() => {
+                const newPrice = generator.getCurrentPrice();
+                expect(newPrice).not.toBe(initialPrice);
+                generator.stop();
+                done();
+            }, 200);
+        }));
+
+    test('should call onPrice callback when new price is generated', () =>
+        new Promise<void>((done) => {
+            const onPrice = vi.fn();
+            const generator = getContStockPrices({ ...defaultOptions, onPrice });
+
+            generator.start();
+
+            setTimeout(() => {
+                expect(onPrice).toHaveBeenCalled();
+                generator.stop();
+                done();
+            }, 200);
+        }));
+
+    test('should stop generating prices when stopped', () =>
+        new Promise<void>((done) => {
+            const generator = getContStockPrices(defaultOptions);
+            const onPrice = vi.fn();
+
+            generator.start();
             generator.stop();
-            done();
-        }, 200);
-    });
 
-    test('should call onPrice callback when new price is generated', (done) => {
-        const onPrice = jest.fn();
-        const generator = getContStockPrices({ ...defaultOptions, onPrice });
+            setTimeout(() => {
+                expect(onPrice).not.toHaveBeenCalled();
+                done();
+            }, 200);
+        }));
 
-        generator.start();
+    test('should handle errors gracefully', () =>
+        new Promise<void>((done) => {
+            const onError = vi.fn();
+            const generator = getContStockPrices({
+                ...defaultOptions,
+                onError,
+                volatility: -1 // invalid value to trigger error
+            });
 
-        setTimeout(() => {
-            expect(onPrice).toHaveBeenCalled();
-            generator.stop();
-            done();
-        }, 200);
-    });
+            generator.start();
 
-    test('should stop generating prices when stopped', (done) => {
-        const generator = getContStockPrices(defaultOptions);
-        const onPrice = jest.fn();
-
-        generator.start();
-        generator.stop();
-
-        setTimeout(() => {
-            expect(onPrice).not.toHaveBeenCalled();
-            done();
-        }, 200);
-    });
-
-    test('should handle errors gracefully', (done) => {
-        const onError = jest.fn();
-        const generator = getContStockPrices({
-            ...defaultOptions,
-            onError,
-            volatility: -1 // invalid value to trigger error
-        });
-
-        generator.start();
-
-        setTimeout(() => {
-            expect(onError).toHaveBeenCalled();
-            generator.stop();
-            done();
-        }, 200);
-    });
+            setTimeout(() => {
+                expect(onError).toHaveBeenCalled();
+                generator.stop();
+                done();
+            }, 200);
+        }));
 
     test('should start with the specified startPrice', () => {
         const result = getStockPrices({ ...defaultOptions, startPrice: 12345 });
@@ -220,24 +225,25 @@ describe('Random Walk Algorithm - Stock Price Generator', () => {
         expect(rw.data).not.toEqual(gbm.data);
     });
 
-    test('should respect interval in continuous generator', (done) => {
-        const generator = getContStockPrices({
-            ...defaultOptions,
-            interval: 100,
-            onPrice: jest.fn()
-        });
+    test('should respect interval in continuous generator', () =>
+        new Promise<void>((done) => {
+            const generator = getContStockPrices({
+                ...defaultOptions,
+                interval: 100,
+                onPrice: vi.fn()
+            });
 
-        const spy = jest.spyOn(generator, 'getCurrentPrice');
+            const spy = vi.spyOn(generator, 'getCurrentPrice');
 
-        generator.start();
+            generator.start();
 
-        setTimeout(() => {
-            generator.stop();
-            generator.getCurrentPrice();
-            expect(spy).toHaveBeenCalled();
-            done();
-        }, 250);
-    });
+            setTimeout(() => {
+                generator.stop();
+                generator.getCurrentPrice();
+                expect(spy).toHaveBeenCalled();
+                done();
+            }, 250);
+        }));
 
     test('should apply delisting when price reaches 0', () => {
         const result = getStockPrices({
@@ -268,31 +274,32 @@ describe('Random Walk Algorithm - Stock Price Generator', () => {
         expect(result.data.slice(firstZeroIndex).every((p) => p === 0)).toBe(true);
     });
 
-    test('should trigger onStart, onStop, onComplete, and onError callbacks', (done) => {
-        const onStart = jest.fn();
-        const onStop = jest.fn();
-        const onComplete = jest.fn();
-        const onError = jest.fn();
+    test('should trigger onStart, onStop, onComplete, and onError callbacks', () =>
+        new Promise<void>((done) => {
+            const onStart = vi.fn();
+            const onStop = vi.fn();
+            const onComplete = vi.fn();
+            const onError = vi.fn();
 
-        const generator = getContStockPrices({
-            ...defaultOptions,
-            interval: 100,
-            onStart,
-            onStop,
-            onComplete,
-            onError
-        });
+            const generator = getContStockPrices({
+                ...defaultOptions,
+                interval: 100,
+                onStart,
+                onStop,
+                onComplete,
+                onError
+            });
 
-        generator.start();
-        expect(onStart).toHaveBeenCalled();
+            generator.start();
+            expect(onStart).toHaveBeenCalled();
 
-        setTimeout(() => {
-            generator.stop();
-            expect(onStop).toHaveBeenCalled();
-            // Optional checks depending on generator behavior
-            done();
-        }, 250);
-    });
+            setTimeout(() => {
+                generator.stop();
+                expect(onStop).toHaveBeenCalled();
+                // Optional checks depending on generator behavior
+                done();
+            }, 250);
+        }));
 
     test('should clamp the initial price of a continuous generator to min/max', () => {
         const generator = getContStockPrices({
@@ -305,21 +312,22 @@ describe('Random Walk Algorithm - Stock Price Generator', () => {
         expect(generator.getCurrentPrice()).toBeLessThanOrEqual(12000);
     });
 
-    test('should keep advancing prices across ticks even with a fixed seed', (done) => {
-        const seenPrices = new Set<number>();
-        const generator = getContStockPrices({
-            ...defaultOptions,
-            interval: 20,
-            seed: 42,
-            onPrice: (price) => seenPrices.add(price)
-        });
+    test('should keep advancing prices across ticks even with a fixed seed', () =>
+        new Promise<void>((done) => {
+            const seenPrices = new Set<number>();
+            const generator = getContStockPrices({
+                ...defaultOptions,
+                interval: 20,
+                seed: 42,
+                onPrice: (price) => seenPrices.add(price)
+            });
 
-        generator.start();
+            generator.start();
 
-        setTimeout(() => {
-            generator.stop();
-            expect(seenPrices.size).toBeGreaterThan(1);
-            done();
-        }, 200);
-    });
+            setTimeout(() => {
+                generator.stop();
+                expect(seenPrices.size).toBeGreaterThan(1);
+                done();
+            }, 200);
+        }));
 });

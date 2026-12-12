@@ -1,3 +1,4 @@
+import { describe, expect, test } from 'vitest';
 import { getStockPrices, getContStockPrices } from '../src';
 
 describe('input validation', () => {

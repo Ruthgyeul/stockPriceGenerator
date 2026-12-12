@@ -1,3 +1,4 @@
+import { describe, expect, test } from 'vitest';
 import { getStockPrices, getContStockPrices, StockPriceOptions } from '../src';
 
 describe('previous price tracking', () => {
@@ -25,36 +26,38 @@ describe('previous price tracking', () => {
         expect(generator.getPreviousPrice()).toBeNull();
     });
 
-    test('getPreviousPrice() reflects the price before the current one after ticking', (done) => {
-        const generator = getContStockPrices(baseOptions);
-        const startPrice = generator.getCurrentPrice();
+    test('getPreviousPrice() reflects the price before the current one after ticking', () =>
+        new Promise<void>((done) => {
+            const generator = getContStockPrices(baseOptions);
+            const startPrice = generator.getCurrentPrice();
 
-        generator.start();
+            generator.start();
 
-        setTimeout(() => {
-            generator.stop();
-            expect(generator.getPreviousPrice()).toBe(startPrice);
-            expect(generator.getCurrentPrice()).not.toBe(startPrice);
-            done();
-        }, 30);
-    });
+            setTimeout(() => {
+                generator.stop();
+                expect(generator.getPreviousPrice()).toBe(startPrice);
+                expect(generator.getCurrentPrice()).not.toBe(startPrice);
+                done();
+            }, 30);
+        }));
 
-    test('onPrice receives (price, previousPrice), null on the first tick and populated afterwards', (done) => {
-        const calls: Array<[number, number | null]> = [];
-        const generator = getContStockPrices({
-            ...baseOptions,
-            onPrice: (price, previousPrice) => calls.push([price, previousPrice])
-        });
-        const startPrice = generator.getCurrentPrice();
+    test('onPrice receives (price, previousPrice), null on the first tick and populated afterwards', () =>
+        new Promise<void>((done) => {
+            const calls: Array<[number, number | null]> = [];
+            const generator = getContStockPrices({
+                ...baseOptions,
+                onPrice: (price, previousPrice) => calls.push([price, previousPrice])
+            });
+            const startPrice = generator.getCurrentPrice();
 
-        generator.start();
+            generator.start();
 
-        setTimeout(() => {
-            generator.stop();
-            expect(calls.length).toBeGreaterThanOrEqual(2);
-            expect(calls[0]![1]).toBe(startPrice);
-            expect(calls[1]![1]).toBe(calls[0]![0]);
-            done();
-        }, 60);
-    });
+            setTimeout(() => {
+                generator.stop();
+                expect(calls.length).toBeGreaterThanOrEqual(2);
+                expect(calls[0]![1]).toBe(startPrice);
+                expect(calls[1]![1]).toBe(calls[0]![0]);
+                done();
+            }, 60);
+        }));
 });

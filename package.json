@@ -32,9 +32,10 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "build:test": "npm run build && jest",
-    "test": "jest",
-    "test:w": "jest --watch",
+    "build:test": "npm run build && npm test",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "commitlint": "commitlint --from HEAD~1 --to HEAD",
     "prepare": "npm run build"
   },
@@ -65,15 +66,14 @@
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
-    "@types/jest": "^30.0.0",
     "@types/node": "^22.20.8",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
-    "jest": "^30.4.2",
     "prettier": "^3.10.2",
-    "ts-jest": "^29.4.11",
     "tsup": "^9.0.0",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
   }
 }

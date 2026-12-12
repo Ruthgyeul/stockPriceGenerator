@@ -1,3 +1,4 @@
+import { describe, expect, test } from 'vitest';
 import * as pkg from '../src';
 import type { Algorithm, StockPriceOptions } from '../src';
 

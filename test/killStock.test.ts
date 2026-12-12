@@ -1,3 +1,4 @@
+import { describe, expect, test } from 'vitest';
 import { killStock } from '../src/utils/killStock';
 
 describe('killStock', () => {

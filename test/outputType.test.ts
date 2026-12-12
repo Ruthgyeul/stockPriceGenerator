@@ -1,3 +1,4 @@
+import { describe, expect, test } from 'vitest';
 import { outputType } from '../src/utils/outputType';
 
 describe('outputType', () => {

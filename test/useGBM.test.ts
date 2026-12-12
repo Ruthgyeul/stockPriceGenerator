@@ -1,3 +1,4 @@
+import { describe, expect, test, vi } from 'vitest';
 import { getStockPrices, getContStockPrices, StockPriceOptions } from '../src';
 
 describe('GBM Algorithm - Stock Price Generator', () => {
@@ -22,40 +23,42 @@ describe('GBM Algorithm - Stock Price Generator', () => {
         expect(result.data.length).toBe(defaultOptions.length);
     });
 
-    test('should support GBM algorithm with continuous generator', (done) => {
-        const generator = getContStockPrices({
-            ...defaultOptions,
-            interval: 100
-        });
+    test('should support GBM algorithm with continuous generator', () =>
+        new Promise<void>((done) => {
+            const generator = getContStockPrices({
+                ...defaultOptions,
+                interval: 100
+            });
 
-        const initialPrice = generator.getCurrentPrice();
-        generator.start();
+            const initialPrice = generator.getCurrentPrice();
+            generator.start();
 
-        setTimeout(() => {
-            const newPrice = generator.getCurrentPrice();
-            expect(typeof newPrice).toBe('number');
-            expect(newPrice).not.toBe(initialPrice);
-            generator.stop();
-            done();
-        }, 250);
-    });
+            setTimeout(() => {
+                const newPrice = generator.getCurrentPrice();
+                expect(typeof newPrice).toBe('number');
+                expect(newPrice).not.toBe(initialPrice);
+                generator.stop();
+                done();
+            }, 250);
+        }));
 
-    test('should call onPrice using GBM algorithm', (done) => {
-        const onPrice = jest.fn();
-        const generator = getContStockPrices({
-            ...defaultOptions,
-            interval: 100,
-            onPrice
-        });
+    test('should call onPrice using GBM algorithm', () =>
+        new Promise<void>((done) => {
+            const onPrice = vi.fn();
+            const generator = getContStockPrices({
+                ...defaultOptions,
+                interval: 100,
+                onPrice
+            });
 
-        generator.start();
+            generator.start();
 
-        setTimeout(() => {
-            expect(onPrice).toHaveBeenCalled();
-            generator.stop();
-            done();
-        }, 250);
-    });
+            setTimeout(() => {
+                expect(onPrice).toHaveBeenCalled();
+                generator.stop();
+                done();
+            }, 250);
+        }));
 
     test('should apply drift correctly', () => {
         const result = getStockPrices({
@@ -195,48 +198,50 @@ describe('GBM Algorithm - Stock Price Generator', () => {
         expect(rw.data).not.toEqual(gbm.data);
     });
 
-    test('should respect interval in continuous generator', (done) => {
-        const generator = getContStockPrices({
-            ...defaultOptions,
-            interval: 100,
-            onPrice: jest.fn()
-        });
+    test('should respect interval in continuous generator', () =>
+        new Promise<void>((done) => {
+            const generator = getContStockPrices({
+                ...defaultOptions,
+                interval: 100,
+                onPrice: vi.fn()
+            });
 
-        const spy = jest.spyOn(generator, 'getCurrentPrice');
+            const spy = vi.spyOn(generator, 'getCurrentPrice');
 
-        generator.start();
+            generator.start();
 
-        setTimeout(() => {
-            generator.stop();
-            generator.getCurrentPrice();
-            expect(spy).toHaveBeenCalled();
-            done();
-        }, 250);
-    });
+            setTimeout(() => {
+                generator.stop();
+                generator.getCurrentPrice();
+                expect(spy).toHaveBeenCalled();
+                done();
+            }, 250);
+        }));
 
-    test('should call onStart, onStop, onComplete, and onError callbacks', (done) => {
-        const onStart = jest.fn();
-        const onStop = jest.fn();
-        const onComplete = jest.fn();
-        const onError = jest.fn();
+    test('should call onStart, onStop, onComplete, and onError callbacks', () =>
+        new Promise<void>((done) => {
+            const onStart = vi.fn();
+            const onStop = vi.fn();
+            const onComplete = vi.fn();
+            const onError = vi.fn();
 
-        const generator = getContStockPrices({
-            ...defaultOptions,
-            interval: 100,
-            onStart,
-            onStop,
-            onComplete,
-            onError
-        });
+            const generator = getContStockPrices({
+                ...defaultOptions,
+                interval: 100,
+                onStart,
+                onStop,
+                onComplete,
+                onError
+            });
 
-        generator.start();
-        expect(onStart).toHaveBeenCalled();
+            generator.start();
+            expect(onStart).toHaveBeenCalled();
 
-        setTimeout(() => {
-            generator.stop();
-            expect(onStop).toHaveBeenCalled();
-            // Assuming onComplete and onError might not always be called, we don't enforce them
-            done();
-        }, 250);
-    });
+            setTimeout(() => {
+                generator.stop();
+                expect(onStop).toHaveBeenCalled();
+                // Assuming onComplete and onError might not always be called, we don't enforce them
+                done();
+            }, 250);
+        }));
 });
