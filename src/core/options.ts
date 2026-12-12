@@ -1,6 +1,7 @@
 import type { StockPriceOptions, DataType } from '../types';
 import type { Algorithm } from '../models/registry';
 import { DEFAULTS } from './defaults';
+import { decimalsForDataType } from '../format/decimals';
 
 /**
  * Options with every default applied. The engine only ever reads resolved options,
@@ -18,6 +19,8 @@ export interface ResolvedOptions {
     max: number;
     delisting: boolean;
     dataType: DataType;
+    /** Decimal places of the output, derived from dataType when not set. */
+    decimals: number;
     step: number | undefined;
     longTermMean: number;
     reversionSpeed: number;
@@ -40,6 +43,7 @@ export function resolveOptions(options: StockPriceOptions): ResolvedOptions {
         max: options.max ?? DEFAULTS.max,
         delisting: options.delisting ?? DEFAULTS.delisting,
         dataType: options.dataType ?? DEFAULTS.dataType,
+        decimals: options.decimals ?? decimalsForDataType(options.dataType ?? DEFAULTS.dataType),
         step: options.step,
         longTermMean: options.longTermMean ?? options.startPrice,
         reversionSpeed: options.reversionSpeed ?? DEFAULTS.reversionSpeed,

@@ -1,14 +1,14 @@
 import type { ResolvedOptions } from '../core/options';
 import { activeBounds } from '../constraints/pipeline';
-import { roundToDataType } from './decimals';
+import { roundToDecimals } from './decimals';
 import { applyStep } from './step';
 
 /** One output formatting step, applied after the constraints. */
 export type PriceFormatter = (price: number) => number;
 
-/** Builds the formatters for a set of options: data type rounding, then the step grid. */
+/** Builds the formatters for a set of options: decimal rounding, then the step grid. */
 export function buildFormatters(options: ResolvedOptions): PriceFormatter[] {
-    const formatters: PriceFormatter[] = [(price) => roundToDataType(price, options.dataType)];
+    const formatters: PriceFormatter[] = [(price) => roundToDecimals(price, options.decimals)];
 
     const { step } = options;
     if (step !== undefined && step > 0) {

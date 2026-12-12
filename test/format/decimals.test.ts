@@ -1,8 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { roundToDataType } from '../../src/format/decimals';
+import { decimalsForDataType, roundToDecimals } from '../../src/format/decimals';
+
+const roundToDataType = (price: number, dataType: 'float' | 'int') =>
+    roundToDecimals(price, decimalsForDataType(dataType));
 import { getContStockPrices, getStockPrices } from '../../src';
 
-describe('roundToDataType', () => {
+describe('rounding by data type', () => {
     test('rounds to the nearest integer when dataType is "int"', () => {
         expect(roundToDataType(10.4, 'int')).toBe(10);
         expect(roundToDataType(10.5, 'int')).toBe(11);
@@ -38,5 +41,39 @@ describe('start price formatting', () => {
     test('uses the same formatted start price in the continuous generator', () => {
         const generator = getContStockPrices({ ...base, step: 500 });
         expect(generator.getCurrentPrice()).toBe(10_000);
+    });
+});
+
+describe('decimals option', () => {
+    const base = { startPrice: 100, length: 200, volatility: 0.5, seed: 9 };
+    const places = (value: number) => (value.toString().split('.')[1] ?? '').length;
+
+    test('rounds every price to the given number of decimals', () => {
+        const { data } = getStockPrices({ ...base, startPrice: 1.234567, decimals: 4 });
+        expect(data[0]).toBe(1.2346);
+        expect(Math.max(...data.map(places))).toBeLessThanOrEqual(4);
+        expect(data.some((price) => places(price) > 2)).toBe(true);
+    });
+
+    test('decimals: 0 matches dataType int', () => {
+        expect(getStockPrices({ ...base, decimals: 0 }).data).toEqual(
+            getStockPrices({ ...base, dataType: 'int' }).data
+        );
+    });
+
+    test('decimals: 2 matches the default float output', () => {
+        expect(getStockPrices({ ...base, decimals: 2 }).data).toEqual(getStockPrices(base).data);
+    });
+
+    test('rejects decimals that conflict with dataType int', () => {
+        expect(() => getStockPrices({ ...base, dataType: 'int', decimals: 2 })).toThrow(
+            expect.objectContaining({ option: 'decimals', code: 'CONFLICTING_OPTIONS' })
+        );
+    });
+
+    test.each([-1, 1.5, 13])('rejects decimals = %s', (decimals) => {
+        expect(() => getStockPrices({ ...base, decimals })).toThrow(
+            expect.objectContaining({ option: 'decimals' })
+        );
     });
 });

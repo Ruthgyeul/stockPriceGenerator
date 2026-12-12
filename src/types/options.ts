@@ -78,6 +78,12 @@ export interface StockPriceOptions {
      */
     dataType?: DataType;
     /**
+     * Decimal places of every price, from 0 to 12. Overrides the two decimals of
+     * `dataType: 'float'`; must be 0 (or unset) with `dataType: 'int'`.
+     * @defaultValue 2 for `'float'`, 0 for `'int'`
+     */
+    decimals?: number;
+    /**
      * Price model.
      * @defaultValue 'RandomWalk'
      */

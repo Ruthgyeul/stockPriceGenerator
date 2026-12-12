@@ -1,7 +1,7 @@
 import type { StockPriceOptions } from '../types';
 import { isAlgorithm, ALGORITHMS } from '../models/registry';
 import { StockPriceOptionsError } from './errors';
-import { MAX_LENGTH, MAX_TIMER_DELAY } from './constants';
+import { MAX_DECIMALS, MAX_LENGTH, MAX_TIMER_DELAY } from './constants';
 
 // Option errors fail fast and synchronously, before any price is generated.
 
@@ -108,6 +108,12 @@ export function validateOptions(options: StockPriceOptions): void {
     });
     checkNumber(options, 'min', { min: 0, expected: 'a non-negative number' });
     checkNumber(options, 'max', { min: 0, expected: 'a non-negative number' });
+    checkNumber(options, 'decimals', {
+        min: 0,
+        max: MAX_DECIMALS,
+        integer: true,
+        expected: `an integer from 0 to ${MAX_DECIMALS}`
+    });
     // 0 keeps its historical meaning of "no step".
     checkNumber(options, 'step', { min: 0, expected: 'a non-negative number' });
     checkNumber(options, 'longTermMean', {
@@ -133,6 +139,10 @@ export function validateOptions(options: StockPriceOptions): void {
         DATA_TYPES.some((type) => type === value)
     );
     checkTypes(options);
+
+    if (options.dataType === 'int' && options.decimals !== undefined && options.decimals > 0) {
+        fail('CONFLICTING_OPTIONS', 'decimals', "decimals must be 0 when dataType is 'int'");
+    }
 
     // max: 0 means "no upper bound", so only a positive max can conflict with min.
     const { min = 0, max = 0 } = options;

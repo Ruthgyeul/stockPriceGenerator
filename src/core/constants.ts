@@ -10,8 +10,11 @@ export const DAYS_PER_YEAR = 365;
  */
 export const BOUNDS_PULLBACK_FRACTION = 0.1;
 
-/** Decimal places kept for `dataType: 'float'`. */
+/** Decimal places kept for `dataType: 'float'` when `decimals` is not set. */
 export const FLOAT_DECIMALS = 2;
+
+/** Most decimal places `decimals` accepts; doubles carry about 15 significant digits. */
+export const MAX_DECIMALS = 12;
 
 /** Largest `length` accepted, to keep a single call from exhausting memory. */
 export const MAX_LENGTH = 10_000_000;
