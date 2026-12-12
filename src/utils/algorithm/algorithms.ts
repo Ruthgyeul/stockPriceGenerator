@@ -1,13 +1,13 @@
-import { GBM } from './useGBM';
-import { RandomWalk } from './useRandomWalk';
-import { OU } from './useOU';
-import { JumpDiffusion } from './useJumpDiffusion';
+import { randomWalkStep } from '../../models/randomWalk';
+import { gbmStep } from '../../models/gbm';
+import { ouStep } from '../../models/ou';
+import { jumpDiffusionStep } from '../../models/jumpDiffusion';
 
 export const algorithms = {
-    RandomWalk: RandomWalk,
-    GBM: GBM,
-    OU: OU,
-    JumpDiffusion: JumpDiffusion
+    RandomWalk: randomWalkStep,
+    GBM: gbmStep,
+    OU: ouStep,
+    JumpDiffusion: jumpDiffusionStep
 } as const;
 
 export type Algorithm = keyof typeof algorithms;

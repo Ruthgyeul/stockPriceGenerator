@@ -1,10 +1,9 @@
 import type { StockPriceOptions, StockPriceResult, StockPriceGenerator } from './types';
 import { algorithms } from './utils/algorithm/algorithms';
-import { createAuxiliaryRandom } from './random/rng';
+import { createAuxiliaryRandom, createTickRandom } from './random/rng';
+import { STEP_IN_YEARS } from './core/constants';
 import { applyConstraints, buildConstraints } from './constraints/pipeline';
 import { applyFormatters, buildFormatters } from './format/pipeline';
-import { applyStep } from './format/step';
-import { activeBounds } from './constraints/pipeline';
 import { resolveOptions } from './core/options';
 import type { ResolvedOptions } from './core/options';
 import { validateOptions } from './utils/validateOptions';
@@ -13,35 +12,23 @@ import { validateOptions } from './utils/validateOptions';
 // array generator and the continuous generator, so the two APIs can't drift apart.
 // `tick` is the 1-based index of the price being generated; it advances the seed.
 function computeNextPrice(currentPrice: number, options: ResolvedOptions, tick: number): number {
-    const { volatility, seed, min, max, step } = options;
-
-    if (volatility < 0) {
+    if (options.volatility < 0) {
         throw new Error('Volatility must be a non-negative number');
     }
 
-    const selectedAlgorithm = algorithms[options.algorithm];
-    let nextPrice = selectedAlgorithm({
-        currentPrice,
-        volatility,
-        drift: options.drift,
-        seed: seed !== undefined ? seed + tick : undefined,
-        min,
-        max,
-        delisting: options.delisting,
-        dataType: options.dataType,
-        longTermMean: options.longTermMean,
-        reversionSpeed: options.reversionSpeed,
-        jumpIntensity: options.jumpIntensity,
-        jumpMean: options.jumpMean,
-        jumpVolatility: options.jumpVolatility
+    const tickSeed = options.seed !== undefined ? options.seed + tick : undefined;
+    const step = algorithms[options.algorithm];
+    const raw = step(currentPrice, options, {
+        dt: STEP_IN_YEARS,
+        random: createTickRandom(tickSeed)
     });
 
-    // Apply step size discretization if specified, keeping the result inside the bounds.
-    if (step && step > 0) {
-        nextPrice = applyStep(nextPrice, step, activeBounds(options));
-    }
-
-    return nextPrice;
+    const constrained = applyConstraints(
+        raw,
+        buildConstraints(options),
+        createAuxiliaryRandom(tickSeed)
+    );
+    return applyFormatters(constrained, buildFormatters(options));
 }
 
 // The first value of a series goes through the same constraints and formatting as
